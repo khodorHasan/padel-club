@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Clock, MapPin } from "lucide-react";
 import BookingModal from "@/components/BookingModal";
-import { HERO_IMAGE } from "@/lib/content";
+import { HERO_IMAGES, HERO_INTERVAL_MS } from "@/lib/content";
 
 const copy = {
   headline: "Experience the true energy of padel",
@@ -24,19 +24,43 @@ const fadeUp = (delay: number) => ({
 
 export default function Welcome() {
   const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+
+  // Advance to the next background image on a timer.
+  useEffect(() => {
+    if (HERO_IMAGES.length < 2) return;
+    const id = setInterval(() => {
+      setIndex((i) => (i + 1) % HERO_IMAGES.length);
+    }, HERO_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-ink">
-      {/* Background photo */}
-      <div className="absolute inset-0 z-0">
-        <Image
-          src={HERO_IMAGE}
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 448px) 100vw, 448px"
-          className="object-cover object-center grayscale-[30%]"
-        />
+      {/* Rotating background photos */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        <AnimatePresence initial={false} mode="sync">
+          <motion.div
+            key={HERO_IMAGES[index]}
+            className="absolute inset-0"
+            initial={{ opacity: 0, scale: 1.06 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{
+              opacity: { duration: 1.4, ease: "easeInOut" },
+              scale: { duration: 7, ease: "linear" },
+            }}
+          >
+            <Image
+              src={HERO_IMAGES[index]}
+              alt=""
+              fill
+              priority={index === 0}
+              sizes="(max-width: 448px) 100vw, 448px"
+              className="object-cover object-center grayscale-[30%]"
+            />
+          </motion.div>
+        </AnimatePresence>
       </div>
       <div className="absolute inset-0 z-[1] bg-gradient-to-b from-ink/60 via-ink/70 to-ink" />
 
@@ -53,7 +77,7 @@ export default function Welcome() {
           />
         </motion.div>
 
-        {/* Headline + body, centered in the remaining space */}
+        {/* Headline + body */}
         <div className="flex flex-1 flex-col items-center justify-center">
           <motion.h1
             {...fadeUp(0.1)}
@@ -81,7 +105,7 @@ export default function Welcome() {
             type="button"
             onClick={() => setOpen(true)}
             whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-between rounded-full bg-lime py-2 pr-2 pl-6 text-sm font-bold text-ink transition hover:scale-[1.01]"
+            className="group flex w-full items-center justify-between rounded-full bg-lime py-2 pr-2 pl-6 text-lg font-bold text-ink transition hover:scale-[1.01]"
           >
             {copy.bookCta}
             <span className="grid size-10 place-items-center rounded-full bg-ink text-lime transition group-hover:rotate-45">

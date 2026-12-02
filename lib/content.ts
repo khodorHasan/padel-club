@@ -6,4 +6,8 @@ export const content = {
   cta: "Book",
 };
 
-export const HERO_IMAGE = "/court-1.webp";
+// Hero background images, rotated on the welcome page.
+export const HERO_IMAGES = ["/court-1.webp", "/court-2.webp"];
+
+// Time each image stays on screen, in milliseconds.
+export const HERO_INTERVAL_MS = 5000;
