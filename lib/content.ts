@@ -6,4 +6,4 @@ export const content = {
   cta: "Book",
 };
 
-export const HERO_IMAGE = "/court.webp";
+export const HERO_IMAGE = "/court-1.webp";

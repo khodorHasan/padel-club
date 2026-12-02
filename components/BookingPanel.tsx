@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   Timer,
+  User,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,12 +22,16 @@ const SLOT_STEP_MIN = 30;
 const STRIP_DAYS = 14;
 const MAX_MONTHS_AHEAD = 3;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
 export type BookingDetails = {
   id: string;
   court: string;
   date: Date;
   time: string;
+  name: string;
+  phone: string;
 };
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const toTime = (mins: number) =>
   `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
@@ -74,7 +79,7 @@ function SectionTitle({
   return (
     <div className="mb-3 flex items-center justify-between">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Icon className="size-4 text-[#CCFF00]" />
+        <Icon className="size-4 text-lime" />
         {label}
       </div>
       <button
@@ -82,7 +87,7 @@ function SectionTitle({
         onClick={onToggle}
         aria-label={ariaLabel}
         aria-expanded={open}
-        className="grid size-8 place-items-center rounded-full border border-white/15 bg-white/5 transition hover:border-[#CCFF00] hover:text-[#CCFF00]"
+        className="grid size-8 place-items-center rounded-full border border-white/15 bg-white/5 transition hover:border-lime hover:text-lime"
       >
         <ChevronRight
           className={`size-4 transition-transform duration-300 ${open ? "rotate-90" : ""}`}
@@ -108,7 +113,13 @@ export default function BookingPanel({
   const [duration, setDuration] = useState<Duration>(60);
   const [slot, setSlot] = useState<string | null>(null);
   const [slotsOpen, setSlotsOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
 
+  const canBook =
+    slot !== null &&
+    name.trim().length >= 2 &&
+    phone.replace(/\D/g, "").length >= 7;
   const strip = Array.from({ length: STRIP_DAYS }, (_, i) =>
     addDays(stripStart, i),
   );
@@ -154,8 +165,8 @@ export default function BookingPanel({
             onClick={() => setCourt(i)}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               court === i
-                ? "bg-[#CCFF00] text-[#0a0f0a]"
-                : "border border-white/15 bg-white/5 text-white/80 hover:border-[#CCFF00]/60"
+                ? "bg-lime text-ink"
+                : "border border-white/15 bg-white/5 text-white/80 hover:border-lime/60"
             }`}
           >
             {name}
@@ -166,7 +177,7 @@ export default function BookingPanel({
       {/* Duration */}
       <div>
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-          <Timer className="size-4 text-[#CCFF00]" />
+          <Timer className="size-4 text-lime" />
           Select duration
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -180,8 +191,8 @@ export default function BookingPanel({
               }}
               className={`rounded-xl py-2.5 text-sm font-bold transition ${
                 duration === d
-                  ? "bg-[#CCFF00] text-[#0a0f0a]"
-                  : "border border-white/10 bg-white/5 text-white/85 hover:border-[#CCFF00]/60"
+                  ? "bg-lime text-ink"
+                  : "border border-white/10 bg-white/5 text-white/85 hover:border-lime/60"
               }`}
             >
               {d} min
@@ -208,7 +219,7 @@ export default function BookingPanel({
                 aria-label="Previous month"
                 disabled={!canPrev}
                 onClick={() => setCalMonth(addMonths(calMonth, -1))}
-                className="grid size-8 place-items-center rounded-full border border-white/15 transition hover:border-[#CCFF00] hover:text-[#CCFF00] disabled:opacity-30"
+                className="grid size-8 place-items-center rounded-full border border-white/15 transition hover:border-lime hover:text-lime disabled:opacity-30"
               >
                 <ChevronLeft className="size-4" />
               </button>
@@ -218,7 +229,7 @@ export default function BookingPanel({
                 aria-label="Next month"
                 disabled={!canNext}
                 onClick={() => setCalMonth(addMonths(calMonth, 1))}
-                className="grid size-8 place-items-center rounded-full border border-white/15 transition hover:border-[#CCFF00] hover:text-[#CCFF00] disabled:opacity-30"
+                className="grid size-8 place-items-center rounded-full border border-white/15 transition hover:border-lime hover:text-lime disabled:opacity-30"
               >
                 <ChevronRight className="size-4" />
               </button>
@@ -244,7 +255,7 @@ export default function BookingPanel({
                     onClick={() => pickFromCalendar(d)}
                     className={`aspect-square rounded-lg text-sm font-semibold transition disabled:opacity-25 ${
                       sameDay(d, selected)
-                        ? "bg-[#CCFF00] text-[#0a0f0a]"
+                        ? "bg-lime text-ink"
                         : "hover:bg-white/10"
                     }`}
                   >
@@ -265,14 +276,14 @@ export default function BookingPanel({
                   onClick={() => setSelected(d)}
                   className={`flex w-16 shrink-0 flex-col items-center rounded-2xl py-3 transition ${
                     active
-                      ? "bg-[#CCFF00] text-[#0a0f0a]"
-                      : "border border-white/10 bg-white/5 text-white hover:border-[#CCFF00]/60"
+                      ? "bg-lime text-ink"
+                      : "border border-white/10 bg-white/5 text-white hover:border-lime/60"
                   }`}
                 >
                   <span className="text-xs font-medium opacity-80">
                     {d.toLocaleDateString("en-US", { weekday: "short" })}
                   </span>
-                  <span className="mt-1 text-xl font-black">{d.getDate()}</span>
+                  <span className="mt-1 text-xl font-bold">{d.getDate()}</span>
                 </button>
               );
             })}
@@ -302,8 +313,8 @@ export default function BookingPanel({
                 }}
                 className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                   slot === s
-                    ? "bg-[#CCFF00] text-[#0a0f0a]"
-                    : "border border-white/10 bg-white/5 text-white/85 hover:border-[#CCFF00]/60"
+                    ? "bg-lime text-ink"
+                    : "border border-white/10 bg-white/5 text-white/85 hover:border-lime/60"
                 }`}
               >
                 {formatRange(s, duration)}
@@ -319,8 +330,8 @@ export default function BookingPanel({
                 onClick={() => setSlot(s)}
                 className={`shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
                   slot === s
-                    ? "bg-[#CCFF00] text-[#0a0f0a]"
-                    : "border border-white/10 bg-white/5 text-white/85 hover:border-[#CCFF00]/60"
+                    ? "bg-lime text-ink"
+                    : "border border-white/10 bg-white/5 text-white/85 hover:border-lime/60"
                 }`}
               >
                 {formatRange(s, duration)}
@@ -329,7 +340,32 @@ export default function BookingPanel({
           </div>
         )}
       </div>
-
+      {/* Player details */}
+      <div>
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+          <User className="size-4 text-lime" />
+          Your details
+        </div>
+        <div className="space-y-2">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Full name"
+            autoComplete="name"
+            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-white placeholder:text-white/40 focus:border-lime focus:outline-none sm:text-sm"
+          />
+          <input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Phone number"
+            autoComplete="tel"
+            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-white placeholder:text-white/40 focus:border-lime focus:outline-none sm:text-sm"
+          />
+        </div>
+      </div>
       {/* Price + CTA */}
       <div className="flex items-end justify-between gap-4">
         <div>
@@ -340,7 +376,7 @@ export default function BookingPanel({
         </div>
         <button
           type="button"
-          disabled={!slot}
+          disabled={!canBook}
           onClick={() => {
             if (!slot) return;
             onConfirm({
@@ -348,9 +384,11 @@ export default function BookingPanel({
               court: COURTS[court],
               date: selected,
               time: formatRange(slot, duration),
+              name: name.trim(),
+              phone: phone.trim(),
             });
           }}
-          className="rounded-xl bg-[#CCFF00] px-8 py-3 text-sm font-extrabold text-[#0a0f0a] transition hover:scale-[1.02] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-xl bg-lime px-8 py-3 text-sm font-bold text-ink transition hover:scale-[1.02] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Book Now
         </button>

@@ -1,17 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo } from "next/font/google";
 import "./globals.css";
 
-// Cairo covers both Arabic and Latin with a clean, modern look.
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  variable: "--font-cairo",
-  weight: ["400", "600", "700", "900"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Padel Club | Book Your Court",
+  title: "B.Padel | Book Your Court",
   description:
     "Book indoor and outdoor padel courts with flexible hours and instant confirmation.",
 };
@@ -27,7 +18,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cairo.variable}>
+    <html lang="en">
       <body className="min-h-dvh font-sans">{children}</body>
     </html>
   );
