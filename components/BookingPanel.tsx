@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Timer,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -29,29 +28,23 @@ const STRIP_DAYS = 14;
 const COACH_SLOT_MIN = 60;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const GLASS = "border border-white/15 bg-white/10 backdrop-blur-md";
-const GLASS_ACTIVE = "border border-white/60 bg-white/25 backdrop-blur-md text-white";
+const GLASS = "border border-white/10 bg-white/5";
+const GLASS_ACTIVE = "border border-white/50 bg-white/15 text-white";
 const PRIMARY_BTN =
-  "min-w-[150px] rounded-full bg-brand-blue px-8 py-3.5 text-sm font-semibold text-white transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const INPUT = `${GLASS} w-full rounded-xl px-4 py-3 text-base text-white placeholder:text-white/35 focus:border-white/50 focus:outline-none sm:text-sm`;
+  "min-w-[140px] rounded-full bg-brand-blue px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+const INPUT = `${GLASS} w-full rounded-xl px-4 py-3 text-base text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none sm:text-sm`;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const toTime = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-const startOfDay = (d: Date) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sameDay = (a: Date, b: Date) => a.getTime() === b.getTime();
-const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
 function buildSlots(minutes: number): string[] {
   const out: string[] = [];
-  for (
-    let m = CLUB.opensHour * 60;
-    m + minutes <= CLUB.closesHour * 60;
-    m += 30
-  ) {
+  for (let m = CLUB.opensHour * 60; m + minutes <= CLUB.closesHour * 60; m += 30) {
     out.push(toTime(m));
   }
   return out;
@@ -62,7 +55,7 @@ function rangeLabel(start: string, minutes: number) {
   return `${start} – ${toTime(h * 60 + m + minutes)}`;
 }
 
-// Demo availability until Supabase is connected. Deterministic, so a slot keeps the same status.
+// Demo availability until Supabase is connected. Deterministic per slot.
 function isBooked(key: string) {
   let h = 0;
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0;
@@ -87,12 +80,12 @@ function SlotChip({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-xl px-4 py-3 text-xs font-medium transition disabled:cursor-not-allowed ${className} ${
+      className={`rounded-xl px-4 py-2.5 text-xs font-medium transition disabled:cursor-not-allowed ${className} ${
         disabled
           ? "border border-white/5 bg-white/[0.03] text-white/25 line-through"
           : active
             ? GLASS_ACTIVE
-            : `${GLASS} text-white/80 hover:border-white/40`
+            : `${GLASS} text-white/75 hover:border-white/30`
       }`}
     >
       {label}
@@ -116,10 +109,10 @@ function SectionHeader({
       type="button"
       aria-label={ariaLabel}
       onClick={onOpen}
-      className="mb-3 flex w-full items-center justify-between text-sm font-medium"
+      className="mb-2.5 flex w-full items-center justify-between text-sm font-medium"
     >
       <span className="flex items-center gap-3">
-        <span className={`grid size-9 place-items-center rounded-full ${GLASS}`}>
+        <span className={`grid size-9 place-items-center rounded-xl ${GLASS}`}>
           <Icon className="size-4" />
         </span>
         {label}
@@ -140,13 +133,13 @@ function Popup({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 24 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
-      className="absolute inset-0 z-20 flex flex-col bg-ink"
+      exit={{ opacity: 0, y: 16 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="absolute inset-0 z-20 flex flex-col bg-[#0c0e12]"
     >
-      <div className="flex shrink-0 items-center justify-between px-5 pt-5 pb-4">
+      <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-3">
         <p className="text-sm font-semibold">{title}</p>
         <button
           type="button"
@@ -157,7 +150,7 @@ function Popup({
           <X className="size-4" />
         </button>
       </div>
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">
         {children}
       </div>
     </motion.div>
@@ -177,11 +170,7 @@ function CalendarPopup({
 }) {
   const [monthIdx, setMonthIdx] = useState(0);
   const base = new Date(today.getFullYear(), today.getMonth() + monthIdx, 1);
-  const daysInMonth = new Date(
-    base.getFullYear(),
-    base.getMonth() + 1,
-    0,
-  ).getDate();
+  const daysInMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
   const offset = (base.getDay() + 6) % 7;
   const cells: (Date | null)[] = [
     ...Array.from({ length: offset }, () => null),
@@ -190,10 +179,7 @@ function CalendarPopup({
       (_, i) => new Date(base.getFullYear(), base.getMonth(), i + 1),
     ),
   ];
-  const monthLabel = base.toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthLabel = base.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
   return (
     <Popup title="Select a booking date" onClose={onClose}>
@@ -221,10 +207,7 @@ function CalendarPopup({
 
       <div className="grid grid-cols-7 gap-1.5">
         {WEEKDAYS.map((w) => (
-          <span
-            key={w}
-            className="pb-1 text-center text-[10px] uppercase tracking-wider text-white/40"
-          >
+          <span key={w} className="pb-1 text-center text-[10px] uppercase tracking-wider text-white/40">
             {w[0]}
           </span>
         ))}
@@ -269,9 +252,7 @@ function TimePopup({
 
   return (
     <Popup title="Select a time slot" onClose={onClose}>
-      <p className="mb-4 text-xs text-white/50">
-        {available} available on this day
-      </p>
+      <p className="mb-3 text-xs text-white/50">{available} available on this day</p>
       <div className="grid grid-cols-2 gap-2">
         {slots.map((s) => (
           <SlotChip
@@ -290,16 +271,18 @@ function TimePopup({
 
 export default function BookingPanel({
   mode,
+  courtIdx = 0,
+  coachIdx = 0,
   onConfirm,
 }: {
   mode: FlowMode;
+  courtIdx?: number;
+  coachIdx?: number;
   onConfirm: (booking: BookingDetails) => void;
 }) {
   const [today] = useState(() => startOfDay(new Date()));
   const [step, setStep] = useState<1 | 2>(1);
-  const [courtIdx, setCourtIdx] = useState(0);
   const [duration, setDuration] = useState<Duration>(60);
-  const [coachIdx, setCoachIdx] = useState(0);
   const [selected, setSelected] = useState(today);
   const [slot, setSlot] = useState<string | null>(null);
   const [popup, setPopup] = useState<null | "date" | "time">(null);
@@ -308,150 +291,89 @@ export default function BookingPanel({
 
   const isCourt = mode === "court";
   const court = COURTS[courtIdx];
+  const coach = COACHING[coachIdx];
   const minutes = isCourt ? duration : COACH_SLOT_MIN;
   const resource = isCourt ? court.code : `COACH-${coachIdx}`;
   const price = isCourt
     ? DURATIONS.find((d) => d.minutes === duration)!.price
-    : COACHING[coachIdx].price;
-  const title = isCourt
-    ? `${court.name} · ${court.code}`
-    : COACHING[coachIdx].label;
+    : coach.price;
+  const title = isCourt ? `${court.name} · ${court.code}` : coach.label;
 
   const slots = buildSlots(minutes);
   const isFree = (s: string) => !isBooked(`${resource}|${dayKey(selected)}|${s}`);
+  // Derived, so a slot that no longer fits or is taken is never selected.
+  const activeSlot = slot && slots.includes(slot) && isFree(slot) ? slot : null;
   const strip = Array.from({ length: STRIP_DAYS }, (_, i) => addDays(today, i));
   const dateLabel = selected.toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
   });
-  const timeLabel = slot ? rangeLabel(slot, minutes) : "";
+  const timeLabel = activeSlot ? rangeLabel(activeSlot, minutes) : "";
   const canBook =
-    slot !== null && name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7;
-
-  // A new date, court, coach, or duration can make the chosen slot unavailable, so clear it.
-  const pickDate = (d: Date) => {
-    setSelected(d);
-    setSlot(null);
-  };
+    activeSlot !== null && name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7;
 
   const footer = (
-    <div className="shrink-0 border-t border-white/10 bg-ink px-5 pt-4 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-[11px] text-white/45">Price</p>
-          <p className="text-xl font-semibold">
-            {CLUB.currency}
-            {price}
-          </p>
-        </div>
-
-        {step === 1 ? (
-          <button
-            type="button"
-            disabled={!slot}
-            onClick={() => setStep(2)}
-            className={PRIMARY_BTN}
-          >
-            Continue
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={!canBook}
-            onClick={() =>
-              onConfirm({
-                id: `TCB-${Math.floor(10000 + Math.random() * 90000)}`,
-                court: title,
-                date: selected,
-                time: timeLabel,
-                name: name.trim(),
-                phone: phone.trim(),
-              })
-            }
-            className={PRIMARY_BTN}
-          >
-            Book Now
-          </button>
-        )}
+    <div className="flex shrink-0 items-center justify-between gap-4 border-t border-white/10 px-5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+      <div>
+        <p className="text-[11px] text-white/50">Price</p>
+        <p className="text-lg font-semibold">
+          {CLUB.currency}
+          {price}
+        </p>
       </div>
+
+      {step === 1 ? (
+        <button
+          type="button"
+          disabled={!activeSlot}
+          onClick={() => setStep(2)}
+          className={PRIMARY_BTN}
+        >
+          Continue
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={!canBook}
+          onClick={() =>
+            onConfirm({
+              id: `TCB-${Math.floor(10000 + Math.random() * 90000)}`,
+              court: title,
+              date: selected,
+              time: timeLabel,
+              name: name.trim(),
+              phone: phone.trim(),
+            })
+          }
+          className={PRIMARY_BTN}
+        >
+          Book Now
+        </button>
+      )}
     </div>
   );
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="no-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pt-4 pb-5">
+      <div className="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pt-2 pb-4">
         {step === 1 ? (
           <>
-            {isCourt ? (
-              <>
-                <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1">
-                  {COURTS.map((c, i) => (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => {
-                        setCourtIdx(i);
-                        setSlot(null);
-                      }}
-                      className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition ${
-                        courtIdx === i ? "bg-brand-blue text-white" : `${GLASS} text-white/80`
-                      }`}
-                    >
-                      {c.name} · {c.code}
-                    </button>
-                  ))}
-                </div>
-
-                <div>
-                  <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-                    <Timer className="size-4 text-white/70" />
-                    Duration
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {DURATIONS.map((d) => (
-                      <button
-                        key={d.minutes}
-                        type="button"
-                        onClick={() => {
-                          setDuration(d.minutes);
-                          setSlot(null);
-                        }}
-                        className={`rounded-2xl py-3 text-center transition ${
-                          duration === d.minutes ? GLASS_ACTIVE : `${GLASS} text-white/60`
-                        }`}
-                      >
-                        <span className="block text-xs font-medium">{d.label}</span>
-                        <span className="mt-0.5 block text-[11px] text-white/55">
-                          {CLUB.currency}
-                          {d.price}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-3">
-                {COACHING.map((c, i) => (
+            {isCourt && (
+              <div className="grid grid-cols-3 gap-2">
+                {DURATIONS.map((d) => (
                   <button
-                    key={c.label}
+                    key={d.minutes}
                     type="button"
-                    onClick={() => {
-                      setCoachIdx(i);
-                      setSlot(null);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-2xl p-4 text-left transition ${
-                      coachIdx === i ? GLASS_ACTIVE : GLASS
+                    onClick={() => setDuration(d.minutes)}
+                    className={`rounded-xl py-2 text-center transition ${
+                      duration === d.minutes ? GLASS_ACTIVE : `${GLASS} text-white/60`
                     }`}
                   >
-                    <span>
-                      <span className="block text-sm font-medium">{c.label}</span>
-                      <span className="mt-0.5 block text-xs text-white/55">{c.unit}</span>
-                    </span>
-                    <span className="text-lg font-semibold">
+                    <span className="block text-[11px] font-medium">{d.label}</span>
+                    <span className="block text-[10px] text-white/55">
                       {CLUB.currency}
-                      {c.price}
+                      {d.price}
                     </span>
                   </button>
                 ))}
@@ -465,22 +387,20 @@ export default function BookingPanel({
                 ariaLabel="Open calendar"
                 onOpen={() => setPopup("date")}
               />
-              <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 py-1">
+              <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-0.5">
                 {strip.map((d) => {
                   const active = sameDay(d, selected);
                   return (
                     <button
                       key={d.getTime()}
                       type="button"
-                      onClick={() => pickDate(d)}
-                      className={`flex w-[68px] shrink-0 flex-col items-center rounded-2xl py-3 transition ${
+                      onClick={() => setSelected(d)}
+                      className={`flex w-[64px] shrink-0 flex-col items-center rounded-2xl py-2.5 transition ${
                         active ? GLASS_ACTIVE : `${GLASS} text-white/50`
                       }`}
                     >
-                      <span className="text-xl font-semibold leading-none">
-                        {d.getDate()}
-                      </span>
-                      <span className="mt-1.5 text-[11px]">
+                      <span className="text-lg font-semibold leading-none">{d.getDate()}</span>
+                      <span className="mt-1 text-[11px]">
                         {d.toLocaleDateString("en-US", { weekday: "short" })}
                       </span>
                     </button>
@@ -496,12 +416,12 @@ export default function BookingPanel({
                 ariaLabel="Show all time slots"
                 onOpen={() => setPopup("time")}
               />
-              <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1">
+              <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-0.5">
                 {slots.map((s) => (
                   <SlotChip
                     key={s}
                     label={rangeLabel(s, minutes)}
-                    active={slot === s}
+                    active={activeSlot === s}
                     disabled={!isFree(s)}
                     onClick={() => setSlot(s)}
                     className="shrink-0"
@@ -529,7 +449,7 @@ export default function BookingPanel({
             </div>
 
             <div>
-              <p className="mb-3 text-sm font-medium">Your details</p>
+              <p className="mb-2.5 text-sm font-medium">Your details</p>
               <div className="space-y-2">
                 <input
                   type="text"
@@ -563,7 +483,7 @@ export default function BookingPanel({
             today={today}
             selected={selected}
             onPick={(d) => {
-              pickDate(d);
+              setSelected(d);
               setPopup(null);
             }}
             onClose={() => setPopup(null)}
@@ -575,7 +495,7 @@ export default function BookingPanel({
             slots={slots}
             minutes={minutes}
             isFree={isFree}
-            active={slot}
+            active={activeSlot}
             onPick={(s) => {
               setSlot(s);
               setPopup(null);

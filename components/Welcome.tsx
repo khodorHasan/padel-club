@@ -3,16 +3,12 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  Clock,
-  MapPin,
-} from "lucide-react";
+import { ArrowUpRight, Clock, Info, MapPin, X } from "lucide-react";
 import BookingModal, { type HubTab } from "@/components/BookingModal";
-import { BOOKING_HISTORY, CLUB, MAPS_URL } from "@/lib/club";
+import { CLUB, MAPS_URL } from "@/lib/club";
 
 const HERO_SRC = "/court-1.webp";
+const GLASS = "border border-white/15 bg-black/30 backdrop-blur-md";
 
 const fadeUp = (delay: number) => ({
   initial: { opacity: 0, y: 16 },
@@ -20,8 +16,58 @@ const fadeUp = (delay: number) => ({
   transition: { duration: 0.6, delay, ease: "easeOut" as const },
 });
 
+function AboutCard({ onClose }: { onClose: () => void }) {
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col justify-end"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <div onClick={onClose} className="absolute inset-0 bg-black/40" />
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", damping: 30, stiffness: 300 }}
+        className="relative w-full rounded-t-3xl bg-ink p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)]"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <p className="font-display text-xs uppercase tracking-[0.25em]">About</p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className={`grid size-9 place-items-center rounded-full ${GLASS}`}
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <p className="text-sm leading-relaxed text-white/75">
+          {CLUB.name} is a padel club in Batroun. Courts, private coaching, and gear, all in one place.
+        </p>
+        <div className="mt-5 space-y-3 text-sm">
+          <p className="flex items-center gap-3">
+            <MapPin className="size-4 text-white/60" />
+            {CLUB.location}
+          </p>
+          <p className="flex items-center gap-3">
+            <Clock className="size-4 text-white/60" />
+            Open daily {CLUB.opensHour}:00 – {CLUB.closesHour}:00
+          </p>
+          <a href={`tel:${CLUB.phone.replace(/\s/g, "")}`} className="flex items-center gap-3">
+            <Info className="size-4 text-white/60" />
+            {CLUB.phone}
+          </a>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
   const [openTab, setOpenTab] = useState<HubTab | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [autoOpened, setAutoOpened] = useState(false);
 
   // Open the booking hub once, right after the splash ends
@@ -34,7 +80,6 @@ export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
 
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-ink">
-      {/* Background photo, no overlay */}
       <Image
         src={HERO_SRC}
         alt=""
@@ -45,84 +90,63 @@ export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
       />
 
       <div className="relative z-10 flex min-h-dvh flex-col px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
-        {/* TOP: location and opening hours */}
-        <motion.div {...fadeUp(0)}>
-          <a
-            href={MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open ${CLUB.location} in Google Maps`}
-            className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 pr-4 backdrop-blur-md transition hover:border-white/40"
-          >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-blue">
-              <MapPin className="size-4 text-white" />
+        {/* Header: opening hours on the left, map and about on the right */}
+        <motion.header {...fadeUp(0)} className="flex items-center justify-between">
+          <div className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs ${GLASS}`}>
+            <Clock className="size-3.5 text-white/80" />
+            <span>
+              {CLUB.opensHour}:00 – {CLUB.closesHour}:00
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                {CLUB.location}
-              </span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/65">
-                <Clock className="size-3" />
-                Open daily {CLUB.opensHour}:00 – {CLUB.closesHour}:00
-              </span>
-            </span>
-            <ArrowUpRight className="size-4 shrink-0 text-white/70 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </a>
-        </motion.div>
-
-        {/* Spacer pushes the sections apart */}
-        <div className="flex-1" />
-
-        {/* CENTER: booking history */}
-        <motion.section {...fadeUp(0.15)}>
-          <h2 className="mb-4 font-display text-sm uppercase tracking-widest">
-            Your bookings
-          </h2>
-          <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
-            {BOOKING_HISTORY.map((b) => (
-              <article
-                key={`${b.court}-${b.date}-${b.time}`}
-                className="w-[230px] shrink-0 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-semibold leading-snug">{b.court}</p>
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-medium">
-                    <CheckCircle2 className="size-3" />
-                    {b.status}
-                  </span>
-                </div>
-                <p className="mt-4 text-xs text-white/70">{b.date}</p>
-                <p className="mt-1 text-xs text-white/50">{b.time}</p>
-              </article>
-            ))}
           </div>
-        </motion.section>
+          <div className="flex items-center gap-2">
+            <a
+              href={MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open location in Google Maps"
+              className={`grid size-10 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
+            >
+              <MapPin className="size-4" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className={`rounded-full px-4 py-2.5 text-xs font-medium transition hover:border-white/50 ${GLASS}`}
+            >
+              About
+            </button>
+          </div>
+        </motion.header>
 
-        <div className="flex-1" />
+        {/* Center: short title, like the reference */}
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <motion.h1
+            {...fadeUp(0.1)}
+            className="font-display uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
+          >
+            <span className="block text-xs tracking-[0.4em] text-white/85">Padel</span>
+            <span className="mt-2 block text-4xl leading-none">Courts</span>
+            <span className="mt-2 block text-xs tracking-[0.4em] text-white/85">Booking</span>
+          </motion.h1>
+        </div>
 
-        {/* BOTTOM: booking CTA */}
-        <motion.div {...fadeUp(0.3)}>
-          <h2 className="mb-4 font-display text-sm uppercase tracking-widest">
-            Reserve your court
-          </h2>
+        {/* Bottom: primary CTA */}
+        <motion.div {...fadeUp(0.2)} className="space-y-3">
           <motion.button
             type="button"
             onClick={() => setOpenTab("court")}
             whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-between rounded-full border border-white/20 bg-white/10 py-2 pr-2 pl-6 text-sm font-medium backdrop-blur-md transition hover:border-white/50"
+            className="group flex w-full items-center justify-center gap-2 rounded-full bg-brand-blue py-4 text-sm font-semibold text-white shadow-lg transition hover:brightness-110"
           >
-            Booking Now
-            <span className="grid size-11 place-items-center rounded-full bg-brand-blue text-white transition group-hover:rotate-45">
-              <ArrowUpRight className="size-5" />
-            </span>
+            Book a court
+            <ArrowUpRight className="size-4 transition group-hover:rotate-45" />
           </motion.button>
-
           <button
             type="button"
             onClick={() => setOpenTab("coach")}
-            className="mt-4 w-full text-center text-xs text-white/65 transition hover:text-white"
+            className="w-full text-center text-xs text-white/75 transition hover:text-white"
           >
-            Private coaching session
+            Private session
           </button>
         </motion.div>
       </div>
@@ -135,6 +159,10 @@ export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
             onClose={() => setOpenTab(null)}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {aboutOpen && <AboutCard onClose={() => setAboutOpen(false)} />}
       </AnimatePresence>
     </main>
   );
