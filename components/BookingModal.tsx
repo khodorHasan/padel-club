@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { LayoutGrid, ShoppingBag, UserRound, X, type LucideIcon } from "lucide-react";
+import {
+  LayoutGrid,
+  ShoppingBag,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import BookingPanel, { type BookingDetails } from "@/components/BookingPanel";
 import ConfirmationModal from "@/components/ConfirmationModal";
+import { CLUB, COACHING, SHOP } from "@/lib/club";
+import { HERO_IMAGES } from "@/lib/content";
 
 export type HubTab = "court" | "coach" | "shop";
 
@@ -13,31 +22,6 @@ const TABS: { value: HubTab; label: string; icon: LucideIcon }[] = [
   { value: "coach", label: "Coach", icon: UserRound },
   { value: "shop", label: "Shop", icon: ShoppingBag },
 ];
-
-function ComingSoon({
-  icon: Icon,
-  title,
-  text,
-}: {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/20 bg-white/5 px-6 py-10 text-center">
-      <span className="grid size-14 place-items-center rounded-full bg-lime/15 text-lime">
-        <Icon className="size-6" />
-      </span>
-      <p className="mt-4 font-display text-xs uppercase tracking-widest">
-        {title}
-      </p>
-      <p className="mt-3 max-w-xs text-sm leading-snug text-white/65">{text}</p>
-      <span className="mt-5 rounded-full bg-white/10 px-3 py-1 text-[10px] uppercase tracking-wider text-white/70">
-        Coming soon
-      </span>
-    </div>
-  );
-}
 
 export default function BookingModal({
   onClose,
@@ -70,7 +54,7 @@ export default function BookingModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.25 }}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
 
       <AnimatePresence mode="wait">
@@ -81,7 +65,7 @@ export default function BookingModal({
             key="hub"
             role="dialog"
             aria-modal="true"
-            aria-label="Reserve"
+            aria-label="Book a court"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -94,32 +78,48 @@ export default function BookingModal({
             onDragEnd={(_, info) => {
               if (info.offset.y > 120) onClose();
             }}
-            className="no-scrollbar relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-ink px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-2xl sm:rounded-3xl"
+            className="relative flex max-h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-ink shadow-2xl sm:rounded-3xl"
           >
-            {/* Drag only from the handle, so the content can scroll */}
-            <div
-              onPointerDown={(e) => dragControls.start(e)}
-              className="-mx-5 -mt-3 mb-2 flex cursor-grab touch-none justify-center px-5 py-3"
-            >
-              <div className="h-1.5 w-12 rounded-full bg-white/25" />
-            </div>
+            {/* Photo header */}
+            <div className="relative h-36 shrink-0">
+              <Image
+                src={HERO_IMAGES[0]}
+                alt=""
+                fill
+                sizes="448px"
+                className="object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/60 to-ink" />
 
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="font-display text-sm uppercase tracking-widest">
-                Reserve
-              </h2>
+              {/* Drag handle, the only area that drags the sheet */}
+              <div
+                onPointerDown={(e) => dragControls.start(e)}
+                className="absolute inset-x-0 top-0 flex cursor-grab touch-none justify-center pt-3 pb-4"
+              >
+                <div className="h-1 w-10 rounded-full bg-white/50" />
+              </div>
+
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/5 transition hover:border-lime hover:text-lime"
+                className="absolute top-4 right-4 grid size-9 place-items-center rounded-full border border-white/25 bg-black/30 backdrop-blur-md transition hover:border-white/60"
               >
                 <X className="size-4" />
               </button>
+
+              <div className="absolute inset-x-5 bottom-4">
+                <p className="text-[11px] uppercase tracking-widest text-white/60">
+                  {CLUB.name}
+                </p>
+                <h2 className="mt-1 font-display text-base uppercase">
+                  Book a court
+                </h2>
+              </div>
             </div>
 
-            {/* Category cards */}
-            <div role="tablist" className="grid grid-cols-3 gap-2">
+            {/* Tabs */}
+            <div role="tablist" className="flex shrink-0 gap-2 px-5 pt-4">
               {TABS.map(({ value, label, icon: Icon }) => {
                 const active = tab === value;
                 return (
@@ -129,39 +129,65 @@ export default function BookingModal({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setTab(value)}
-                    className={`flex flex-col items-center gap-2 rounded-2xl py-4 transition ${
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-xs font-medium transition ${
                       active
-                        ? "bg-lime text-ink"
-                        : "border border-white/15 bg-white/5 text-white hover:border-lime/60"
+                        ? "bg-white text-ink"
+                        : "border border-white/15 bg-white/5 text-white/70 hover:border-white/40"
                     }`}
                   >
-                    <Icon className="size-5" />
-                    <span className="text-xs font-medium">{label}</span>
+                    <Icon className="size-3.5" />
+                    {label}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-6">
-              {/* Kept mounted so the selected date and slot survive tab changes */}
+            {/* Scrollable content */}
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+              {/* Kept mounted so the selection survives tab changes */}
               <div hidden={tab !== "court"}>
                 <BookingPanel onConfirm={setBooking} />
               </div>
 
               {tab === "coach" && (
-                <ComingSoon
-                  icon={UserRound}
-                  title="Private coaching"
-                  text="Book a session with one of our coaches. Choose your coach and your time."
-                />
+                <div className="space-y-3">
+                  {COACHING.map((c) => (
+                    <div
+                      key={c.label}
+                      className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-4"
+                    >
+                      <div>
+                        <p className="text-sm font-medium">{c.label}</p>
+                        <p className="mt-0.5 text-xs text-white/50">{c.unit}</p>
+                      </div>
+                      <p className="text-lg font-semibold">
+                        {CLUB.currency}
+                        {c.price}
+                      </p>
+                    </div>
+                  ))}
+                  <p className="pt-2 text-center text-xs text-white/40">
+                    Coach booking is coming next.
+                  </p>
+                </div>
               )}
 
               {tab === "shop" && (
-                <ComingSoon
-                  icon={ShoppingBag}
-                  title="Padel shop"
-                  text="Rackets, balls, and gear for your next game."
-                />
+                <div className="space-y-3">
+                  {SHOP.map((s) => (
+                    <div
+                      key={s.label}
+                      className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-4"
+                    >
+                      <p className="text-sm font-medium">{s.label}</p>
+                      <p className="text-lg font-semibold">
+                        {"free" in s && s.free
+                          ? "Free"
+                          : `${CLUB.currency}${s.price}`}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </motion.div>
