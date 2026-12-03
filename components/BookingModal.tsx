@@ -2,11 +2,51 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { X } from "lucide-react";
+import { LayoutGrid, ShoppingBag, UserRound, X, type LucideIcon } from "lucide-react";
 import BookingPanel, { type BookingDetails } from "@/components/BookingPanel";
 import ConfirmationModal from "@/components/ConfirmationModal";
 
-export default function BookingModal({ onClose }: { onClose: () => void }) {
+export type HubTab = "court" | "coach" | "shop";
+
+const TABS: { value: HubTab; label: string; icon: LucideIcon }[] = [
+  { value: "court", label: "Court", icon: LayoutGrid },
+  { value: "coach", label: "Coach", icon: UserRound },
+  { value: "shop", label: "Shop", icon: ShoppingBag },
+];
+
+function ComingSoon({
+  icon: Icon,
+  title,
+  text,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/20 bg-white/5 px-6 py-10 text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-lime/15 text-lime">
+        <Icon className="size-6" />
+      </span>
+      <p className="mt-4 font-display text-xs uppercase tracking-widest">
+        {title}
+      </p>
+      <p className="mt-3 max-w-xs text-sm leading-snug text-white/65">{text}</p>
+      <span className="mt-5 rounded-full bg-white/10 px-3 py-1 text-[10px] uppercase tracking-wider text-white/70">
+        Coming soon
+      </span>
+    </div>
+  );
+}
+
+export default function BookingModal({
+  onClose,
+  initialTab = "court",
+}: {
+  onClose: () => void;
+  initialTab?: HubTab;
+}) {
+  const [tab, setTab] = useState<HubTab>(initialTab);
   const [booking, setBooking] = useState<BookingDetails | null>(null);
   const dragControls = useDragControls();
 
@@ -35,17 +75,13 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
 
       <AnimatePresence mode="wait">
         {booking ? (
-          <ConfirmationModal
-            key="confirm"
-            booking={booking}
-            onClose={onClose}
-          />
+          <ConfirmationModal key="confirm" booking={booking} onClose={onClose} />
         ) : (
           <motion.div
-            key="book"
+            key="hub"
             role="dialog"
             aria-modal="true"
-            aria-label="Book a court"
+            aria-label="Reserve"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -65,22 +101,69 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
               onPointerDown={(e) => dragControls.start(e)}
               className="-mx-5 -mt-3 mb-2 flex cursor-grab touch-none justify-center px-5 py-3"
             >
-              <div className="h-1.5 w-12 rounded-full bg-white/20" />
+              <div className="h-1.5 w-12 rounded-full bg-white/25" />
             </div>
 
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Book a court</h2>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="font-display text-sm uppercase tracking-widest">
+                Reserve
+              </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="grid size-9 place-items-center rounded-full border border-white/15 bg-white/5 transition hover:border-lime hover:text-lime"
+                className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/5 transition hover:border-lime hover:text-lime"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <BookingPanel onConfirm={setBooking} />
+            {/* Category cards */}
+            <div role="tablist" className="grid grid-cols-3 gap-2">
+              {TABS.map(({ value, label, icon: Icon }) => {
+                const active = tab === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(value)}
+                    className={`flex flex-col items-center gap-2 rounded-2xl py-4 transition ${
+                      active
+                        ? "bg-lime text-ink"
+                        : "border border-white/15 bg-white/5 text-white hover:border-lime/60"
+                    }`}
+                  >
+                    <Icon className="size-5" />
+                    <span className="text-xs font-medium">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6">
+              {/* Kept mounted so the selected date and slot survive tab changes */}
+              <div hidden={tab !== "court"}>
+                <BookingPanel onConfirm={setBooking} />
+              </div>
+
+              {tab === "coach" && (
+                <ComingSoon
+                  icon={UserRound}
+                  title="Private coaching"
+                  text="Book a session with one of our coaches. Choose your coach and your time."
+                />
+              )}
+
+              {tab === "shop" && (
+                <ComingSoon
+                  icon={ShoppingBag}
+                  title="Padel shop"
+                  text="Rackets, balls, and gear for your next game."
+                />
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

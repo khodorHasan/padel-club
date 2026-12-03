@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Clock, MapPin } from "lucide-react";
-import BookingModal from "@/components/BookingModal";
+import BookingModal, { type HubTab } from "@/components/BookingModal";
 import { HERO_IMAGES, HERO_INTERVAL_MS } from "@/lib/content";
 
 const copy = {
-  headline: "Experience the true energy of padel",
   body: "Fast, tactical, and fun. Book your court in under a minute, or go private with your coach.",
   bookCta: "Book a court",
   privateCta: "Private session",
@@ -22,11 +21,11 @@ const fadeUp = (delay: number) => ({
   transition: { duration: 0.6, delay, ease: "easeOut" as const },
 });
 
-export default function Welcome() {
-  const [open, setOpen] = useState(false);
+export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
+  const [openTab, setOpenTab] = useState<HubTab | null>(null);
   const [index, setIndex] = useState(0);
+  const [autoOpened, setAutoOpened] = useState(false);
 
-  // Advance to the next background image on a timer.
   useEffect(() => {
     if (HERO_IMAGES.length < 2) return;
     const id = setInterval(() => {
@@ -34,7 +33,12 @@ export default function Welcome() {
     }, HERO_INTERVAL_MS);
     return () => clearInterval(id);
   }, []);
-
+ useEffect(() => {
+    if (autoOpen && !autoOpened) {
+      setOpenTab("court");
+      setAutoOpened(true);
+    }
+  }, [autoOpen, autoOpened]);
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-ink">
       {/* Rotating background photos */}
@@ -65,7 +69,6 @@ export default function Welcome() {
       <div className="absolute inset-0 z-[1] bg-gradient-to-b from-ink/60 via-ink/70 to-ink" />
 
       <div className="relative z-10 flex flex-1 flex-col items-center px-6 pt-[max(env(safe-area-inset-top),2.5rem)] pb-[max(env(safe-area-inset-bottom),2rem)] text-center">
-        {/* Logo */}
         <motion.div {...fadeUp(0)} className="mt-6">
           <Image
             src="/logo.webp"
@@ -73,15 +76,13 @@ export default function Welcome() {
             width={512}
             height={512}
             priority
-            className="h-16 w-auto drop-shadow-[0_0_20px_rgba(11,90,203,0.6)]"
-          />
+className="h-16 w-auto"          />
         </motion.div>
 
-        {/* Headline + body */}
         <div className="flex flex-1 flex-col items-center justify-center">
           <motion.h1
             {...fadeUp(0.1)}
-            className="text-[2.25rem] leading-[1] font-bold tracking-tight uppercase sm:text-5xl"
+            className="font-display text-2xl leading-[1.25] uppercase sm:text-3xl"
           >
             Experience <span className="text-lime">the</span>
             <br />
@@ -92,20 +93,19 @@ export default function Welcome() {
 
           <motion.p
             {...fadeUp(0.2)}
-            className="mt-5 max-w-[280px] text-sm leading-snug text-white/75"
+            className="mt-5 max-w-[280px] text-sm leading-snug text-white/80"
           >
             {copy.body}
           </motion.p>
         </div>
 
-        {/* Two CTAs */}
         <div className="w-full space-y-3">
           <motion.button
             {...fadeUp(0.3)}
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => setOpenTab("court")}
             whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-between rounded-full bg-lime py-2 pr-2 pl-6 text-lg font-bold text-ink transition hover:scale-[1.01]"
+            className="group flex w-full items-center justify-between rounded-full bg-lime py-2 pr-2 pl-6 text-sm font-medium text-ink transition hover:scale-[1.01]"
           >
             {copy.bookCta}
             <span className="grid size-10 place-items-center rounded-full bg-ink text-lime transition group-hover:rotate-45">
@@ -116,9 +116,9 @@ export default function Welcome() {
           <motion.button
             {...fadeUp(0.4)}
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => setOpenTab("coach")}
             whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-between rounded-full bg-white py-2 pr-2 pl-6 text-sm font-bold text-ink transition hover:scale-[1.01]"
+            className="group flex w-full items-center justify-between rounded-full bg-white py-2 pr-2 pl-6 text-sm font-medium text-ink transition hover:scale-[1.01]"
           >
             {copy.privateCta}
             <span className="grid size-10 place-items-center rounded-full bg-ink text-white transition group-hover:rotate-45">
@@ -127,10 +127,9 @@ export default function Welcome() {
           </motion.button>
         </div>
 
-        {/* Location and hours */}
         <motion.div
           {...fadeUp(0.5)}
-          className="mt-8 flex w-full flex-col gap-2 border-t border-white/10 pt-5 text-left text-xs text-white/70"
+          className="mt-8 flex w-full flex-col gap-2 border-t border-white/15 pt-5 text-left text-xs text-white/75"
         >
           <p className="flex items-center gap-2">
             <MapPin className="size-3.5 shrink-0 text-lime" />
@@ -144,7 +143,13 @@ export default function Welcome() {
       </div>
 
       <AnimatePresence>
-        {open && <BookingModal onClose={() => setOpen(false)} />}
+        {openTab !== null && (
+          <BookingModal
+            key="booking-modal"
+            initialTab={openTab}
+            onClose={() => setOpenTab(null)}
+          />
+        )}
       </AnimatePresence>
     </main>
   );

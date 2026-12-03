@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
-/* Project colors */
+/* Minimal palette: near-black base, subtle surfaces, blue only as a brand accent */
 @theme {
-  --color-ink: #0a0f0a;
-  --color-surface: #0f140f;
-  --color-lime: #ccff00;
   --color-brand-blue: #0b5acb;
   --color-brand-navy: #073f92;
   --color-brand-deep: #052a66;
+  --color-lime: #ccff00;
+  --color-white: #ffffff;
+
+  --color-ink: #07090d;
+  --color-surface: #12151c;
 }
 
-/* Inter is loaded by next/font in layout.tsx */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-syncopate), ui-sans-serif, sans-serif;
 }
 
 @layer base {

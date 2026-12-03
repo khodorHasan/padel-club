@@ -1,5 +1,5 @@
-import Welcome from "@/components/Welcome";
+import HomeGate from "@/components/HomeGate";
 
 export default function HomePage() {
-  return <Welcome />;
+  return <HomeGate />;
 }
