@@ -3,17 +3,16 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Clock, MapPin } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  MapPin,
+} from "lucide-react";
 import BookingModal, { type HubTab } from "@/components/BookingModal";
-import { HERO_IMAGES, HERO_INTERVAL_MS } from "@/lib/content";
+import { BOOKING_HISTORY, CLUB, MAPS_URL } from "@/lib/club";
 
-const copy = {
-  body: "Fast, tactical, and fun. Book your court in under a minute, or go private with your coach.",
-  bookCta: "Book a court",
-  privateCta: "Private session",
-  location: "Batroun, next to Sushi Cravings",
-  hours: "Open daily, 10:00 – 22:00",
-};
+const HERO_SRC = "/court-1.webp";
 
 const fadeUp = (delay: number) => ({
   initial: { opacity: 0, y: 16 },
@@ -23,122 +22,108 @@ const fadeUp = (delay: number) => ({
 
 export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
   const [openTab, setOpenTab] = useState<HubTab | null>(null);
-  const [index, setIndex] = useState(0);
   const [autoOpened, setAutoOpened] = useState(false);
 
+  // Open the booking hub once, right after the splash ends
   useEffect(() => {
-    if (HERO_IMAGES.length < 2) return;
-    const id = setInterval(() => {
-      setIndex((i) => (i + 1) % HERO_IMAGES.length);
-    }, HERO_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, []);
- useEffect(() => {
     if (autoOpen && !autoOpened) {
       setOpenTab("court");
       setAutoOpened(true);
     }
   }, [autoOpen, autoOpened]);
+
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-ink">
-      {/* Rotating background photos */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
-        <AnimatePresence initial={false} mode="sync">
-          <motion.div
-            key={HERO_IMAGES[index]}
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: 1.06 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              opacity: { duration: 1.4, ease: "easeInOut" },
-              scale: { duration: 7, ease: "linear" },
-            }}
-          >
-            <Image
-              src={HERO_IMAGES[index]}
-              alt=""
-              fill
-              priority={index === 0}
-              sizes="(max-width: 448px) 100vw, 448px"
-              className="object-cover object-center grayscale-[30%]"
-            />
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      <div className="absolute inset-0 z-[1] bg-gradient-to-b from-ink/60 via-ink/70 to-ink" />
+      {/* Background photo, no overlay */}
+      <Image
+        src={HERO_SRC}
+        alt=""
+        fill
+        priority
+        sizes="(max-width: 448px) 100vw, 448px"
+        className="object-cover object-center"
+      />
 
-      <div className="relative z-10 flex flex-1 flex-col items-center px-6 pt-[max(env(safe-area-inset-top),2.5rem)] pb-[max(env(safe-area-inset-bottom),2rem)] text-center">
-        <motion.div {...fadeUp(0)} className="mt-6">
-          <Image
-            src="/logo.webp"
-            alt="B.Padel"
-            width={512}
-            height={512}
-            priority
-className="h-16 w-auto"          />
+      <div className="relative z-10 flex min-h-dvh flex-col px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+        {/* TOP: location and opening hours */}
+        <motion.div {...fadeUp(0)}>
+          <a
+            href={MAPS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${CLUB.location} in Google Maps`}
+            className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 pr-4 backdrop-blur-md transition hover:border-white/40"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-blue">
+              <MapPin className="size-4 text-white" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                {CLUB.location}
+              </span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/65">
+                <Clock className="size-3" />
+                Open daily {CLUB.opensHour}:00 – {CLUB.closesHour}:00
+              </span>
+            </span>
+            <ArrowUpRight className="size-4 shrink-0 text-white/70 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
         </motion.div>
 
-        <div className="flex flex-1 flex-col items-center justify-center">
-          <motion.h1
-            {...fadeUp(0.1)}
-            className="font-display text-2xl leading-[1.25] uppercase sm:text-3xl"
-          >
-            Experience <span className="text-lime">the</span>
-            <br />
-            <span className="text-lime">true energy</span>
-            <br />
-            of padel
-          </motion.h1>
+        {/* Spacer pushes the sections apart */}
+        <div className="flex-1" />
 
-          <motion.p
-            {...fadeUp(0.2)}
-            className="mt-5 max-w-[280px] text-sm leading-snug text-white/80"
-          >
-            {copy.body}
-          </motion.p>
-        </div>
+        {/* CENTER: booking history */}
+        <motion.section {...fadeUp(0.15)}>
+          <h2 className="mb-4 font-display text-sm uppercase tracking-widest">
+            Your bookings
+          </h2>
+          <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
+            {BOOKING_HISTORY.map((b) => (
+              <article
+                key={`${b.court}-${b.date}-${b.time}`}
+                className="w-[230px] shrink-0 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold leading-snug">{b.court}</p>
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-medium">
+                    <CheckCircle2 className="size-3" />
+                    {b.status}
+                  </span>
+                </div>
+                <p className="mt-4 text-xs text-white/70">{b.date}</p>
+                <p className="mt-1 text-xs text-white/50">{b.time}</p>
+              </article>
+            ))}
+          </div>
+        </motion.section>
 
-        <div className="w-full space-y-3">
+        <div className="flex-1" />
+
+        {/* BOTTOM: booking CTA */}
+        <motion.div {...fadeUp(0.3)}>
+          <h2 className="mb-4 font-display text-sm uppercase tracking-widest">
+            Reserve your court
+          </h2>
           <motion.button
-            {...fadeUp(0.3)}
             type="button"
             onClick={() => setOpenTab("court")}
             whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-between rounded-full bg-lime py-2 pr-2 pl-6 text-sm font-medium text-ink transition hover:scale-[1.01]"
+            className="group flex w-full items-center justify-between rounded-full border border-white/20 bg-white/10 py-2 pr-2 pl-6 text-sm font-medium backdrop-blur-md transition hover:border-white/50"
           >
-            {copy.bookCta}
-            <span className="grid size-10 place-items-center rounded-full bg-ink text-lime transition group-hover:rotate-45">
-              <ArrowUpRight className="size-4" />
+            Booking Now
+            <span className="grid size-11 place-items-center rounded-full bg-brand-blue text-white transition group-hover:rotate-45">
+              <ArrowUpRight className="size-5" />
             </span>
           </motion.button>
 
-          <motion.button
-            {...fadeUp(0.4)}
+          <button
             type="button"
             onClick={() => setOpenTab("coach")}
-            whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-between rounded-full bg-white py-2 pr-2 pl-6 text-sm font-medium text-ink transition hover:scale-[1.01]"
+            className="mt-4 w-full text-center text-xs text-white/65 transition hover:text-white"
           >
-            {copy.privateCta}
-            <span className="grid size-10 place-items-center rounded-full bg-ink text-white transition group-hover:rotate-45">
-              <ArrowUpRight className="size-4" />
-            </span>
-          </motion.button>
-        </div>
-
-        <motion.div
-          {...fadeUp(0.5)}
-          className="mt-8 flex w-full flex-col gap-2 border-t border-white/15 pt-5 text-left text-xs text-white/75"
-        >
-          <p className="flex items-center gap-2">
-            <MapPin className="size-3.5 shrink-0 text-lime" />
-            {copy.location}
-          </p>
-          <p className="flex items-center gap-2">
-            <Clock className="size-3.5 shrink-0 text-lime" />
-            {copy.hours}
-          </p>
+            Private coaching session
+          </button>
         </motion.div>
       </div>
 

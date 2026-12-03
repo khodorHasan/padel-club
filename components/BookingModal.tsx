@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
 import {
   LayoutGrid,
@@ -12,8 +11,7 @@ import {
 } from "lucide-react";
 import BookingPanel, { type BookingDetails } from "@/components/BookingPanel";
 import ConfirmationModal from "@/components/ConfirmationModal";
-import { CLUB, COACHING, SHOP } from "@/lib/club";
-import { HERO_IMAGES } from "@/lib/content";
+import { CLUB, SHOP } from "@/lib/club";
 
 export type HubTab = "court" | "coach" | "shop";
 
@@ -22,6 +20,9 @@ const TABS: { value: HubTab; label: string; icon: LucideIcon }[] = [
   { value: "coach", label: "Coach", icon: UserRound },
   { value: "shop", label: "Shop", icon: ShoppingBag },
 ];
+
+const GLASS = "border border-white/15 bg-white/10 backdrop-blur-md";
+const GLASS_ACTIVE = "border border-white/60 bg-white/25 backdrop-blur-md text-white";
 
 export default function BookingModal({
   onClose,
@@ -48,13 +49,14 @@ export default function BookingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
+      {/* No blur: the hero photo stays visible above the sheet */}
       <motion.div
         onClick={onClose}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.25 }}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/20"
       />
 
       <AnimatePresence mode="wait">
@@ -78,48 +80,38 @@ export default function BookingModal({
             onDragEnd={(_, info) => {
               if (info.offset.y > 120) onClose();
             }}
-            className="relative flex max-h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-ink shadow-2xl sm:rounded-3xl"
+            className="relative flex h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-ink shadow-2xl sm:rounded-3xl"
           >
-            {/* Photo header */}
-            <div className="relative h-36 shrink-0">
-              <Image
-                src={HERO_IMAGES[0]}
-                alt=""
-                fill
-                sizes="448px"
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/60 to-ink" />
+            {/* Drag handle: the only area that drags the sheet */}
+            <div
+              onPointerDown={(e) => dragControls.start(e)}
+              className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-1"
+            >
+              <div className="h-1 w-10 rounded-full bg-white/40" />
+            </div>
 
-              {/* Drag handle, the only area that drags the sheet */}
-              <div
-                onPointerDown={(e) => dragControls.start(e)}
-                className="absolute inset-x-0 top-0 flex cursor-grab touch-none justify-center pt-3 pb-4"
-              >
-                <div className="h-1 w-10 rounded-full bg-white/50" />
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="absolute top-4 right-4 grid size-9 place-items-center rounded-full border border-white/25 bg-black/30 backdrop-blur-md transition hover:border-white/60"
-              >
-                <X className="size-4" />
-              </button>
-
-              <div className="absolute inset-x-5 bottom-4">
-                <p className="text-[11px] uppercase tracking-widest text-white/60">
+            {/* Title */}
+            <div className="flex shrink-0 items-start justify-between px-5 pt-3 pb-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-white/50">
                   {CLUB.name}
                 </p>
                 <h2 className="mt-1 font-display text-base uppercase">
                   Book a court
                 </h2>
               </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className={`grid size-9 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
+              >
+                <X className="size-4" />
+              </button>
             </div>
 
             {/* Tabs */}
-            <div role="tablist" className="flex shrink-0 gap-2 px-5 pt-4">
+            <div role="tablist" className="flex shrink-0 gap-2 px-5">
               {TABS.map(({ value, label, icon: Icon }) => {
                 const active = tab === value;
                 return (
@@ -130,9 +122,7 @@ export default function BookingModal({
                     aria-selected={active}
                     onClick={() => setTab(value)}
                     className={`flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-xs font-medium transition ${
-                      active
-                        ? "bg-white text-ink"
-                        : "border border-white/15 bg-white/5 text-white/70 hover:border-white/40"
+                      active ? GLASS_ACTIVE : `${GLASS} text-white/70`
                     }`}
                   >
                     <Icon className="size-3.5" />
@@ -142,48 +132,25 @@ export default function BookingModal({
               })}
             </div>
 
-            {/* Scrollable content */}
-            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
-              {/* Kept mounted so the selection survives tab changes */}
-              <div hidden={tab !== "court"}>
-                <BookingPanel onConfirm={setBooking} />
+            {/* Active tab content. Court and Coach stay mounted so their selections survive tab changes. */}
+            <div className="relative flex min-h-0 flex-1 flex-col pt-4">
+              <div hidden={tab !== "court"} className="flex min-h-0 flex-1 flex-col">
+                <BookingPanel mode="court" onConfirm={setBooking} />
+              </div>
+              <div hidden={tab !== "coach"} className="flex min-h-0 flex-1 flex-col">
+                <BookingPanel mode="coach" onConfirm={setBooking} />
               </div>
 
-              {tab === "coach" && (
-                <div className="space-y-3">
-                  {COACHING.map((c) => (
-                    <div
-                      key={c.label}
-                      className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-4"
-                    >
-                      <div>
-                        <p className="text-sm font-medium">{c.label}</p>
-                        <p className="mt-0.5 text-xs text-white/50">{c.unit}</p>
-                      </div>
-                      <p className="text-lg font-semibold">
-                        {CLUB.currency}
-                        {c.price}
-                      </p>
-                    </div>
-                  ))}
-                  <p className="pt-2 text-center text-xs text-white/40">
-                    Coach booking is coming next.
-                  </p>
-                </div>
-              )}
-
               {tab === "shop" && (
-                <div className="space-y-3">
+                <div className="no-scrollbar flex-1 space-y-3 overflow-y-auto px-5 pb-6">
                   {SHOP.map((s) => (
                     <div
                       key={s.label}
-                      className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-4"
+                      className={`flex items-center justify-between rounded-2xl p-4 ${GLASS}`}
                     >
                       <p className="text-sm font-medium">{s.label}</p>
                       <p className="text-lg font-semibold">
-                        {"free" in s && s.free
-                          ? "Free"
-                          : `${CLUB.currency}${s.price}`}
+                        {"free" in s && s.free ? "Free" : `${CLUB.currency}${s.price}`}
                       </p>
                     </div>
                   ))}
