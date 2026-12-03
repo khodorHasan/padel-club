@@ -3,11 +3,17 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Clock, Info, MapPin, X } from "lucide-react";
+import {
+  CalendarDays,
+  ShoppingBag,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import BookingModal, { type HubTab } from "@/components/BookingModal";
-import { CLUB, MAPS_URL } from "@/lib/club";
+import { MAPS_URL } from "@/lib/club";
 
 const HERO_SRC = "/court-1.webp";
+const LOCATION_LABEL = "Click For Location";
 const GLASS = "border border-white/15 bg-black/30 backdrop-blur-md";
 
 const fadeUp = (delay: number) => ({
@@ -16,58 +22,32 @@ const fadeUp = (delay: number) => ({
   transition: { duration: 0.6, delay, ease: "easeOut" as const },
 });
 
-function AboutCard({ onClose }: { onClose: () => void }) {
+// Buttons with a leading icon, in the same style as Shop
+function IconButton({
+  icon: Icon,
+  label,
+  onClick,
+  className = "",
+}: {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  className?: string;
+}) {
   return (
-    <motion.div
-      className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col justify-end"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center justify-center gap-2 rounded-full transition hover:border-white/50 ${className}`}
     >
-      <div onClick={onClose} className="absolute inset-0 bg-black/40" />
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={{ type: "spring", damping: 30, stiffness: 300 }}
-        className="relative w-full rounded-t-3xl bg-ink p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)]"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <p className="font-display text-xs uppercase tracking-[0.25em]">About</p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className={`grid size-9 place-items-center rounded-full ${GLASS}`}
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-        <p className="text-sm leading-relaxed text-white/75">
-          {CLUB.name} is a padel club in Batroun. Courts, private coaching, and gear, all in one place.
-        </p>
-        <div className="mt-5 space-y-3 text-sm">
-          <p className="flex items-center gap-3">
-            <MapPin className="size-4 text-white/60" />
-            {CLUB.location}
-          </p>
-          <p className="flex items-center gap-3">
-            <Clock className="size-4 text-white/60" />
-            Open daily {CLUB.opensHour}:00 – {CLUB.closesHour}:00
-          </p>
-          <a href={`tel:${CLUB.phone.replace(/\s/g, "")}`} className="flex items-center gap-3">
-            <Info className="size-4 text-white/60" />
-            {CLUB.phone}
-          </a>
-        </div>
-      </motion.div>
-    </motion.div>
+      <Icon className="size-3.5" />
+      {label}
+    </button>
   );
 }
 
 export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
   const [openTab, setOpenTab] = useState<HubTab | null>(null);
-  const [aboutOpen, setAboutOpen] = useState(false);
   const [autoOpened, setAutoOpened] = useState(false);
 
   // Open the booking hub once, right after the splash ends
@@ -89,80 +69,76 @@ export default function Welcome({ autoOpen = false }: { autoOpen?: boolean }) {
         className="object-cover object-center"
       />
 
-      <div className="relative z-10 flex min-h-dvh flex-col px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
-        {/* Header: opening hours on the left, map and about on the right */}
+      <div className="relative z-10 flex min-h-dvh flex-col px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
+        {/* Header: user icon on the left, location link on the right */}
         <motion.header {...fadeUp(0)} className="flex items-center justify-between">
-          <div className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs ${GLASS}`}>
-            <Clock className="size-3.5 text-white/80" />
-            <span>
-              {CLUB.opensHour}:00 – {CLUB.closesHour}:00
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={MAPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open location in Google Maps"
-              className={`grid size-10 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
-            >
-              <MapPin className="size-4" />
-            </a>
-            <button
-              type="button"
-              onClick={() => setAboutOpen(true)}
-              className={`rounded-full px-4 py-2.5 text-xs font-medium transition hover:border-white/50 ${GLASS}`}
-            >
-              About
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="Account"
+            className={`grid size-10 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
+          >
+            <UserRound className="size-4" />
+          </button>
+          <a
+            href={MAPS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${LOCATION_LABEL} in Google Maps`}
+            className={`text-sm font-medium underline underline-offset-4 transition hover:border-white/50 text-lime`}
+          >
+            {LOCATION_LABEL}
+          </a>
         </motion.header>
 
-        {/* Center: short title, like the reference */}
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
+        {/* Title, raised above the centre */}
+        <div className="flex flex-1 flex-col items-center justify-center pb-16 text-center">
           <motion.h1
             {...fadeUp(0.1)}
             className="font-display uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
           >
-            <span className="block text-xs tracking-[0.4em] text-white/85">Padel</span>
-            <span className="mt-2 block text-4xl leading-none">Courts</span>
-            <span className="mt-2 block text-xs tracking-[0.4em] text-white/85">Booking</span>
+            <span className="block text-sm tracking-[0.4em] text-white/85">Padel</span>
+            <span className="mt-2 block text-5xl leading-none text-lime">Courts</span>
+            <span className="mt-2 block text-sm tracking-[0.4em] text-white/85">Booking</span>
           </motion.h1>
         </div>
 
-        {/* Bottom: primary CTA */}
-        <motion.div {...fadeUp(0.2)} className="space-y-3">
+        {/* Actions, raised from the bottom edge */}
+        <motion.div {...fadeUp(0.2)} className="mb-6 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <IconButton
+              icon={UserRound}
+              label="Private session"
+              onClick={() => setOpenTab("coach")}
+              className={`py-3.5 text-xs font-medium ${GLASS}`}
+            />
+            <IconButton
+              icon={ShoppingBag}
+              label="Shop"
+              onClick={() => setOpenTab("shop")}
+              className={`py-3.5 text-xs font-medium ${GLASS}`}
+            />
+          </div>
+
           <motion.button
             type="button"
             onClick={() => setOpenTab("court")}
             whileTap={{ scale: 0.97 }}
-            className="group flex w-full items-center justify-center gap-2 rounded-full bg-brand-blue py-4 text-sm font-semibold text-white shadow-lg transition hover:brightness-110"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-blue py-4 text-sm font-semibold text-white shadow-lg transition hover:brightness-110"
           >
+            <CalendarDays className="size-4" />
             Book a court
-            <ArrowUpRight className="size-4 transition group-hover:rotate-45" />
           </motion.button>
-          <button
-            type="button"
-            onClick={() => setOpenTab("coach")}
-            className="w-full text-center text-xs text-white/75 transition hover:text-white"
-          >
-            Private session
-          </button>
         </motion.div>
       </div>
 
       <AnimatePresence>
         {openTab !== null && (
           <BookingModal
-            key="booking-modal"
+            key={openTab}
             initialTab={openTab}
             onClose={() => setOpenTab(null)}
           />
         )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {aboutOpen && <AboutCard onClose={() => setAboutOpen(false)} />}
       </AnimatePresence>
     </main>
   );

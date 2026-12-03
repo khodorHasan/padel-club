@@ -2,24 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import {
-  LayoutGrid,
-  ShoppingBag,
-  UserRound,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { X } from "lucide-react";
 import BookingPanel, { type BookingDetails } from "@/components/BookingPanel";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import { CLUB, COACHING, COURTS, SHOP } from "@/lib/club";
 
 export type HubTab = "court" | "coach" | "shop";
-
-const TABS: { value: HubTab; label: string; icon: LucideIcon }[] = [
-  { value: "court", label: "Court", icon: LayoutGrid },
-  { value: "coach", label: "Coach", icon: UserRound },
-  { value: "shop", label: "Shop", icon: ShoppingBag },
-];
 
 const GLASS = "border border-white/15 bg-black/35 backdrop-blur-md";
 const GLASS_ACTIVE = "border border-white/60 bg-white/25 backdrop-blur-md text-white";
@@ -31,7 +19,8 @@ export default function BookingModal({
   onClose: () => void;
   initialTab?: HubTab;
 }) {
-  const [tab, setTab] = useState<HubTab>(initialTab);
+  // The tab is set by the button that opened the modal. No tab bar inside.
+  const tab = initialTab;
   const [courtIdx, setCourtIdx] = useState(0);
   const [coachIdx, setCoachIdx] = useState(0);
   const [booking, setBooking] = useState<BookingDetails | null>(null);
@@ -51,8 +40,18 @@ export default function BookingModal({
 
   const options =
     tab === "court"
-      ? COURTS.map((c, i) => ({ key: c.code, label: `${c.name} · ${c.code}`, active: courtIdx === i, pick: () => setCourtIdx(i) }))
-      : COACHING.map((c, i) => ({ key: c.label, label: c.label, active: coachIdx === i, pick: () => setCoachIdx(i) }));
+      ? COURTS.map((c, i) => ({
+          key: c.code,
+          label: `${c.name} · ${c.code}`,
+          active: courtIdx === i,
+          pick: () => setCourtIdx(i),
+        }))
+      : COACHING.map((c, i) => ({
+          key: c.label,
+          label: c.label,
+          active: coachIdx === i,
+          pick: () => setCoachIdx(i),
+        }));
 
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col justify-end">
@@ -69,44 +68,9 @@ export default function BookingModal({
         <ConfirmationModal key="confirm" booking={booking} onClose={onClose} />
       ) : (
         <>
-          {/* Top area over the photo: brand, tabs, and options */}
-          <div className="relative z-10 flex shrink-0 flex-col gap-3 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-3">
-            <div className="flex items-center justify-between">
-              <p className="font-display text-xs uppercase tracking-[0.25em]">
-                {CLUB.name}
-              </p>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className={`grid size-9 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <div role="tablist" className="flex gap-2">
-              {TABS.map(({ value, label, icon: Icon }) => {
-                const active = tab === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(value)}
-                    className={`flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-xs font-medium transition ${
-                      active ? GLASS_ACTIVE : `${GLASS} text-white/70`
-                    }`}
-                  >
-                    <Icon className="size-3.5" />
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {tab !== "shop" && (
+          {/* Options over the photo */}
+          {tab !== "shop" && (
+            <div className="relative z-10 shrink-0 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-3">
               <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-0.5">
                 {options.map((o) => (
                   <button
@@ -121,10 +85,10 @@ export default function BookingModal({
                   </button>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Bottom sheet: fixed height, matches the reference */}
+          {/* Bottom sheet */}
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -143,11 +107,23 @@ export default function BookingModal({
             }}
             className="relative z-10 flex h-[52dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-white/10 bg-[#0c0e12]/90 shadow-2xl backdrop-blur-xl"
           >
-            <div
-              onPointerDown={(e) => dragControls.start(e)}
-              className="flex shrink-0 cursor-grab touch-none justify-center pt-2.5 pb-1"
-            >
-              <div className="h-1 w-10 rounded-full bg-white/35" />
+            {/* Header row: drag handle in the centre, close button on the right */}
+            <div className="flex shrink-0 items-center px-3 pt-2 pb-1">
+              <div className="size-9 shrink-0" />
+              <div
+                onPointerDown={(e) => dragControls.start(e)}
+                className="flex h-7 flex-1 cursor-grab touch-none items-center justify-center"
+              >
+                <div className="h-1 w-10 rounded-full bg-white/35" />
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className={`grid size-9 shrink-0 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
+              >
+                <X className="size-4" />
+              </button>
             </div>
 
             {tab === "shop" ? (
@@ -166,7 +142,7 @@ export default function BookingModal({
               </div>
             ) : (
               <>
-                {/* Both panels stay mounted so selections survive tab changes */}
+                {/* Both panels stay mounted so selections survive a switch */}
                 <div className={tab === "court" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
                   <BookingPanel mode="court" courtIdx={courtIdx} onConfirm={setBooking} />
                 </div>
