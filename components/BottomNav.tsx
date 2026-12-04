@@ -26,8 +26,7 @@ export default function BottomNav({
   onShop: () => void;
 }) {
   const itemClass = (isActive: boolean) =>
-    `${ITEM_BASE} ${isActive ? "bg-white/15 text-white" : "text-white/55 hover:text-white"}`;
-
+    `${ITEM_BASE} ${isActive ? "bg-lime text-ink" : "text-white/70 hover:text-white"}`;
   const items: {
     key: NavKey;
     label: string;

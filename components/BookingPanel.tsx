@@ -23,6 +23,7 @@ export type BookingDetails = {
   time: string;
   name: string;
   phone: string;
+  kind: "court" | "coach";
 };
 
 export type FlowMode = "court" | "coach";
@@ -54,16 +55,20 @@ const ERRORS: Record<string, string> = {
 const GLASS = "border border-white/10 bg-white/5";
 const GLASS_ACTIVE = "border border-white/50 bg-white/15 text-white";
 const PRIMARY_BTN =
-  "min-w-[140px] rounded-full bg-brand-blue px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
+  "min-w-[140px] rounded-full bg-lime px-7 py-3 text-sm font-semibold text-ink transition hover:brightness-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
 const INPUT = `${GLASS} w-full rounded-xl px-4 py-3 text-base text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none sm:text-sm`;
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const startOfDay = (d: Date) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d: Date, n: number) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sameDay = (a: Date, b: Date) => a.getTime() === b.getTime();
-const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isoDay = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-const minutesToLabel = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const minutesToLabel = (m: number) =>
+  `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
 function rangeLabel(start: string, minutes: number) {
   const [h, m] = start.split(":").map(Number);
@@ -165,7 +170,9 @@ function Popup({
           <X className="size-4" />
         </button>
       </div>
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        {children}
+      </div>
     </motion.div>
   );
 }
@@ -183,13 +190,23 @@ function CalendarPopup({
 }) {
   const [monthIdx, setMonthIdx] = useState(0);
   const base = new Date(today.getFullYear(), today.getMonth() + monthIdx, 1);
-  const daysInMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+  const daysInMonth = new Date(
+    base.getFullYear(),
+    base.getMonth() + 1,
+    0,
+  ).getDate();
   const offset = (base.getDay() + 6) % 7;
   const cells: (Date | null)[] = [
     ...Array.from({ length: offset }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => new Date(base.getFullYear(), base.getMonth(), i + 1)),
+    ...Array.from(
+      { length: daysInMonth },
+      (_, i) => new Date(base.getFullYear(), base.getMonth(), i + 1),
+    ),
   ];
-  const monthLabel = base.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const monthLabel = base.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
 
   return (
     <Popup title="Select a booking date" onClose={onClose}>
@@ -217,7 +234,10 @@ function CalendarPopup({
 
       <div className="grid grid-cols-7 gap-1.5">
         {WEEKDAYS.map((w) => (
-          <span key={w} className="pb-1 text-center text-[10px] uppercase tracking-wider text-white/40">
+          <span
+            key={w}
+            className="pb-1 text-center text-[10px] uppercase tracking-wider text-white/40"
+          >
             {w[0]}
           </span>
         ))}
@@ -231,7 +251,9 @@ function CalendarPopup({
               disabled={d.getTime() < today.getTime()}
               onClick={() => onPick(d)}
               className={`aspect-square rounded-xl text-sm font-medium transition disabled:opacity-25 ${
-                sameDay(d, selected) ? "bg-white text-ink" : `${GLASS} text-white/80`
+                sameDay(d, selected)
+                  ? "bg-white text-ink"
+                  : `${GLASS} text-white/80`
               }`}
             >
               {d.getDate()}
@@ -260,7 +282,9 @@ function TimePopup({
 
   return (
     <Popup title="Select a time slot" onClose={onClose}>
-      <p className="mb-3 text-xs text-white/50">{available} available on this day</p>
+      <p className="mb-3 text-xs text-white/50">
+        {available} available on this day
+      </p>
       <div className="grid grid-cols-2 gap-2">
         {slots.map((s) => (
           <SlotChip
@@ -304,16 +328,24 @@ export default function BookingPanel({
   const [error, setError] = useState<string | null>(null);
 
   const isCourt = mode === "court";
-  const court = catalog.courts.find((c) => c.id === courtId) ?? catalog.courts[0];
-  const pkg = catalog.packages.find((p) => p.code === packageCode) ?? catalog.packages[0];
+  const court =
+    catalog.courts.find((c) => c.id === courtId) ?? catalog.courts[0];
+  const pkg =
+    catalog.packages.find((p) => p.code === packageCode) ?? catalog.packages[0];
   const coach = catalog.coaches[0];
 
   const resourceId = isCourt ? court?.id : coach?.id;
   const minutes = isCourt ? duration : (pkg?.duration_min ?? 60);
   const price = isCourt
-    ? (court?.prices.find((p) => p.booking_type === "court" && p.duration_min === duration)?.price ?? 0)
+    ? (court?.prices.find(
+        (p) => p.booking_type === "court" && p.duration_min === duration,
+      )?.price ?? 0)
     : (pkg?.price ?? 0);
-  const title = isCourt ? (court ? `${court.name} · ${court.code}` : "") : (pkg?.label ?? "");
+  const title = isCourt
+    ? court
+      ? `${court.name} · ${court.code}`
+      : ""
+    : (pkg?.label ?? "");
   const dayKey = isoDay(selected);
 
   // Availability: one database call per court or coach, day, and duration
@@ -405,6 +437,7 @@ export default function BookingPanel({
         time: `${slot.label} – ${beirutTime(b.ends_at)}`,
         name: name.trim(),
         phone: phone.trim(),
+        kind: isCourt ? "court" : "coach",
       });
     } catch {
       setError("Network error. Please try again.");
@@ -424,11 +457,21 @@ export default function BookingPanel({
       </div>
 
       {step === 1 ? (
-        <button type="button" disabled={!slot} onClick={() => setStep(2)} className={PRIMARY_BTN}>
+        <button
+          type="button"
+          disabled={!slot}
+          onClick={() => setStep(2)}
+          className={PRIMARY_BTN}
+        >
           Continue
         </button>
       ) : (
-        <button type="button" disabled={!canBook || submitting} onClick={submit} className={PRIMARY_BTN}>
+        <button
+          type="button"
+          disabled={!canBook || submitting}
+          onClick={submit}
+          className={PRIMARY_BTN}
+        >
           {submitting ? "Booking…" : "Book Now"}
         </button>
       )}
@@ -444,7 +487,9 @@ export default function BookingPanel({
               <div className="grid grid-cols-3 gap-2">
                 {COURT_DURATIONS.map((d) => {
                   const p = court?.prices.find(
-                    (x) => x.booking_type === "court" && x.duration_min === d.minutes,
+                    (x) =>
+                      x.booking_type === "court" &&
+                      x.duration_min === d.minutes,
                   )?.price;
                   return (
                     <button
@@ -452,10 +497,14 @@ export default function BookingPanel({
                       type="button"
                       onClick={() => setDuration(d.minutes)}
                       className={`rounded-xl py-2 text-center transition ${
-                        duration === d.minutes ? GLASS_ACTIVE : `${GLASS} text-white/60`
+                        duration === d.minutes
+                          ? GLASS_ACTIVE
+                          : `${GLASS} text-white/60`
                       }`}
                     >
-                      <span className="block text-[11px] font-medium">{d.label}</span>
+                      <span className="block text-[11px] font-medium">
+                        {d.label}
+                      </span>
                       <span className="block text-[10px] text-white/55">
                         {CLUB.currency}
                         {p ?? "–"}
@@ -485,7 +534,9 @@ export default function BookingPanel({
                         active ? GLASS_ACTIVE : `${GLASS} text-white/50`
                       }`}
                     >
-                      <span className="text-lg leading-none font-semibold">{d.getDate()}</span>
+                      <span className="text-lg leading-none font-semibold">
+                        {d.getDate()}
+                      </span>
                       <span className="mt-1 text-[11px]">
                         {d.toLocaleDateString("en-US", { weekday: "short" })}
                       </span>
@@ -511,7 +562,9 @@ export default function BookingPanel({
                     />
                   ))}
                 {slots !== null && slots.length === 0 && (
-                  <p className="px-1 text-xs text-white/50">No times available on this day.</p>
+                  <p className="px-1 text-xs text-white/50">
+                    No times available on this day.
+                  </p>
                 )}
                 {slots?.map((s) => (
                   <SlotChip

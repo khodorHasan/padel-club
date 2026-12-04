@@ -1,6 +1,5 @@
 export type BookingStatus = "confirmed" | "pending" | "cancelled";
-export type BookingType = "Court" | "Private";
-
+export type BookingType = "Court" | "Private" | "Coach";
 export type Booking = {
   id: string;
   player: string;

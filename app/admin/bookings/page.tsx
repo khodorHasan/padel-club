@@ -1,7 +1,9 @@
-import { Download } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import BookingsTable from "@/components/admin/BookingsTable";
-import { BOOKINGS } from "@/lib/admin-data";
+import { getAdminBookings } from "@/lib/admin-bookings";
+import { Download } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
@@ -12,21 +14,21 @@ function MiniStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function AdminBookingsPage() {
-  const countOf = (status: string) =>
-    BOOKINGS.filter((b) => b.status === status).length;
+export default async function AdminBookingsPage() {
+  const bookings = await getAdminBookings();
 
-  const expected = BOOKINGS.filter((b) => b.status !== "cancelled").reduce(
-    (sum, b) => sum + b.amount,
-    0,
-  );
+  const countOf = (status: string) =>
+    bookings.filter((b) => b.status === status).length;
+  const expected = bookings
+    .filter((b) => b.status !== "cancelled")
+    .reduce((sum, b) => sum + b.amount, 0);
 
   return (
     <main className="flex-1 space-y-6 px-5 py-6 md:px-8 lg:px-10">
       <PageHeader
         eyebrow="Bookings"
         title="All bookings"
-        description="Review, confirm, and manage every reservation."
+        description="Court and coaching bookings, live from the database."
         action={
           <button
             type="button"
@@ -44,7 +46,7 @@ export default function AdminBookingsPage() {
         <MiniStat label="Expected" value={`$${expected.toFixed(2)}`} />
       </section>
 
-      <BookingsTable bookings={BOOKINGS} />
+      <BookingsTable bookings={bookings} />
     </main>
   );
 }

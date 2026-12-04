@@ -5,55 +5,36 @@ import {
   Gauge,
   Search,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import StatCard from "@/components/admin/StatCard";
 import RevenueChart from "@/components/admin/RevenueChart";
 import CourtStatus from "@/components/admin/CourtStatus";
 import BookingsTable from "@/components/admin/BookingsTable";
-import { BOOKINGS, COURTS, REVENUE_WEEK } from "@/lib/admin-data";
+import { getDashboard, type DashboardStat } from "@/lib/admin-dashboard";
 
-const stats = [
-  {
-    label: "Today's bookings",
-    value: "24",
-    delta: "+12% vs last week",
-    positive: true,
-    icon: CalendarDays,
-  },
-  {
-    label: "Revenue today",
-    value: "$2,394",
-    delta: "+8% vs last week",
-    positive: true,
-    icon: CircleDollarSign,
-  },
-  {
-    label: "Court utilization",
-    value: "62%",
-    delta: "-3% vs last week",
-    positive: false,
-    icon: Gauge,
-  },
-  {
-    label: "Private sessions",
-    value: "6",
-    delta: "+2 this week",
-    positive: true,
-    icon: Sparkles,
-  },
-];
+export const dynamic = "force-dynamic";
 
-export default function AdminDashboardPage() {
+const ICONS: Record<DashboardStat["key"], LucideIcon> = {
+  bookings: CalendarDays,
+  revenue: CircleDollarSign,
+  utilization: Gauge,
+  private: Sparkles,
+};
+
+export default async function AdminDashboardPage() {
+  const { dateLabel, greeting, stats, revenue, courts, bookings } =
+    await getDashboard();
+
   return (
     <main className="flex-1 px-5 py-6 md:px-8 lg:px-10">
-      {/* Header */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-wider text-white/50">
-            Wednesday, 2 December 2026
+            {dateLabel}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">
-            Good evening, Admin
+            {greeting}, Admin
           </h1>
           <p className="mt-1 text-sm text-white/60">
             Here is what is happening at B.Padel today.
@@ -83,22 +64,26 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      {/* Stats */}
       <section className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((s) => (
-          <StatCard key={s.label} {...s} />
+          <StatCard
+            key={s.key}
+            label={s.label}
+            value={s.value}
+            delta={s.delta}
+            positive={s.positive}
+            icon={ICONS[s.key]}
+          />
         ))}
       </section>
 
-      {/* Revenue + courts */}
       <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <RevenueChart data={REVENUE_WEEK} />
-        <CourtStatus courts={COURTS} />
+        <RevenueChart data={revenue} />
+        <CourtStatus courts={courts} />
       </section>
 
-      {/* Bookings */}
       <section className="mt-6">
-        <BookingsTable bookings={BOOKINGS} />
+        <BookingsTable bookings={bookings} />
       </section>
     </main>
   );

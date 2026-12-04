@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
@@ -11,7 +11,7 @@ import ShopModal from "@/components/ShopModal";
 import type { Catalog } from "@/lib/catalog";
 
 const HERO_SRC = "/court-1.webp";
-const GLASS = "border border-white/15 bg-black/30 backdrop-blur-md";
+const GLASS = "border border-white/20 bg-black/40 backdrop-blur-md";
 
 const fadeUp = (delay: number) => ({
   initial: { opacity: 0, y: 16 },
@@ -19,24 +19,9 @@ const fadeUp = (delay: number) => ({
   transition: { duration: 0.6, delay, ease: "easeOut" as const },
 });
 
-export default function Welcome({
-  autoOpen = false,
-  catalog,
-}: {
-  autoOpen?: boolean;
-  catalog: Catalog;
-}) {
+export default function Welcome({ catalog }: { catalog: Catalog }) {
   const [openTab, setOpenTab] = useState<HubTab | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
-  const [autoOpened, setAutoOpened] = useState(false);
-
-  // Open the booking hub once, right after the splash ends
-  useEffect(() => {
-    if (autoOpen && !autoOpened) {
-      setOpenTab("court");
-      setAutoOpened(true);
-    }
-  }, [autoOpen, autoOpened]);
 
   const active: NavKey = shopOpen
     ? "shop"
@@ -67,37 +52,34 @@ export default function Welcome({
         sizes="(max-width: 448px) 100vw, 448px"
         className="object-cover object-center"
       />
+      {/* Light darkening for contrast; the top stays clear and the bottom gets darker */}
+      <div className="absolute inset-0 z-[1] bg-gradient-to-b from-black/25 via-black/20 to-black/65" />
 
       <div className="relative z-10 flex min-h-dvh flex-col px-6 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)]">
-        {/* Header: account only */}
         <header className="flex justify-end">
           <Link
             href="/account"
             aria-label="Account"
-            className={`grid size-10 place-items-center rounded-full transition hover:border-white/50 ${GLASS}`}
+            className={`grid size-10 place-items-center rounded-full transition hover:border-white/60 ${GLASS}`}
           >
             <UserRound className="size-4" />
           </Link>
         </header>
 
-        {/* Title, copy, and CTA sit in the upper part of the photo */}
-        <div className="mt-[14vh] flex flex-col items-center text-center">
+        {/* Raised from the centre, but not at the very top */}
+        <div className="mt-[6vh] flex flex-col items-center text-center">
           <motion.h1
             {...fadeUp(0.1)}
-            className="font-display uppercase drop-shadow-[0_2px_16px_rgba(0,0,0,0.6)]"
+            className="font-display uppercase text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.7)]"
           >
-            <span className="block text-xs tracking-[0.4em] text-white/90">
-              Padel
-            </span>
+            <span className="block text-xs tracking-[0.4em]">Padel</span>
             <span className="mt-3 block text-4xl leading-tight">Courts</span>
-            <span className="mt-2 block text-xs tracking-[0.4em] text-white/90">
-              Booking
-            </span>
+            <span className="mt-2 block text-xs tracking-[0.4em]">Booking</span>
           </motion.h1>
 
           <motion.p
             {...fadeUp(0.2)}
-            className="mt-5 max-w-[260px] text-sm leading-relaxed text-white/85 drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]"
+            className="mt-5 max-w-[260px] text-sm leading-relaxed text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)]"
           >
             Book your court in seconds. Private coaching and gear, all in one
             place.
@@ -111,7 +93,7 @@ export default function Welcome({
               setOpenTab("court");
             }}
             whileTap={{ scale: 0.97 }}
-            className="group mt-8 inline-flex items-center gap-2 rounded-full bg-brand-blue px-7 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:brightness-110"
+            className="group mt-8 inline-flex items-center gap-2 rounded-full bg-lime px-7 py-3.5 text-sm font-semibold text-ink shadow-[0_8px_30px_-6px_rgba(204,255,0,0.55)] transition hover:brightness-95"
           >
             Book Court Now
             <ArrowUpRight className="size-4 transition group-hover:rotate-45" />

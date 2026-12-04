@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import { motion, useDragControls } from "motion/react";
-import { BadgeCheck, Bell, Navigation, Ticket } from "lucide-react";
+import { BadgeCheck, ChevronDown } from "lucide-react";
 import type { BookingDetails } from "@/components/BookingPanel";
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2">
+    <div className="flex items-start justify-between gap-4 py-2.5">
       <span className="text-xs text-white/50">{label}</span>
-      <span className="text-right text-sm font-semibold">{value}</span>
+      <span className="text-right text-sm font-medium">{value}</span>
     </div>
   );
 }
@@ -20,9 +22,12 @@ export default function ConfirmationModal({
   booking: BookingDetails;
   onClose: () => void;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const dragControls = useDragControls();
+  const isCoach = booking.kind === "coach";
 
   const dateLabel = booking.date.toLocaleDateString("en-GB", {
+    weekday: "short",
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -32,7 +37,7 @@ export default function ConfirmationModal({
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label="Booking confirmed"
+      aria-label={isCoach ? "Session confirmed" : "Booking confirmed"}
       initial={{ y: "100%" }}
       animate={{ y: 0 }}
       exit={{ y: "100%" }}
@@ -45,76 +50,67 @@ export default function ConfirmationModal({
       onDragEnd={(_, info) => {
         if (info.offset.y > 120) onClose();
       }}
-      className="no-scrollbar relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-ink px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-2xl sm:rounded-3xl"
+      className="relative z-10 flex max-h-[80dvh] w-full flex-col rounded-t-3xl border-t border-white/10 bg-[#0c0e12]/95 shadow-2xl backdrop-blur-xl"
     >
       <div
         onPointerDown={(e) => dragControls.start(e)}
-        className="-mx-5 -mt-3 mb-2 flex cursor-grab touch-none justify-center px-5 py-3"
+        className="flex shrink-0 cursor-grab touch-none justify-center pt-2.5 pb-1"
       >
-        <div className="h-1.5 w-12 rounded-full bg-white/20" />
+        <div className="h-1 w-10 rounded-full bg-white/35" />
       </div>
 
-      {/* Success header */}
-      <div className="flex flex-col items-center text-center">
-        <div className="grid size-20 place-items-center rounded-full bg-lime/10 shadow-[0_0_40px_rgba(204,255,0,0.25)]">
-          <BadgeCheck className="size-12 text-lime" strokeWidth={2.25} />
-        </div>
-        <h2 className="mt-4 text-xl font-bold">Booking Confirmed!</h2>
-        <p className="mt-1 text-xs leading-relaxed text-white/60">
-          Your padel court has been successfully booked.
-          <br />
-          Get ready to play!
-        </p>
-      </div>
-
-      {/* Booking details */}
-      <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <Ticket className="size-4 text-lime" />
-          Your booking details
-        </div>
-        <p className="mt-3 text-base font-bold">{booking.court}</p>
-        <div className="mt-2 divide-y divide-white/10">
-          <DetailRow label="Player" value={booking.name} />
-          <DetailRow label="Phone" value={booking.phone} />
-          <DetailRow label="Date" value={dateLabel} />
-          <DetailRow label="Time" value={booking.time} />
-          <DetailRow label="Booking ID" value={booking.id} />
-        </div>
-      </div>
-
-      <div className="mt-6 text-center">
-        <p className="text-base font-bold">You&apos;re all set!</p>
-        <p className="mt-1 text-xs text-white/60">
-          Arrive 10 minutes early and enjoy your game.
-        </p>
-      </div>
-
-      <div className="mt-5 flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-        <Bell className="mt-0.5 size-4 shrink-0 text-lime" />
-        <div>
-          <p className="text-sm font-semibold">Booking Reminder</p>
-          <p className="mt-1 text-xs leading-relaxed text-white/60">
-            Please bring your padel racket, sports shoes, and comfortable
-            playing gear.
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-4">
+        <div className="flex flex-col items-center text-center">
+          <span className="grid size-16 place-items-center rounded-full bg-lime text-ink">
+            <BadgeCheck className="size-8" strokeWidth={2.25} />
+          </span>
+          <h2 className="mt-4 font-display text-base uppercase">
+            {isCoach ? "Session confirmed" : "Booking confirmed"}
+          </h2>
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/60">
+            {isCoach
+              ? "Your coaching session is booked."
+              : "Your court is booked."}
           </p>
         </div>
+
+        <div className="mt-6 rounded-2xl border border-white/10 bg-white/5">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((o) => !o)}
+            aria-expanded={detailsOpen}
+            className="flex w-full items-center justify-between px-4 py-3.5 text-sm font-medium"
+          >
+            Booking details
+            <ChevronDown
+              className={`size-4 transition-transform duration-300 ${detailsOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          {detailsOpen && (
+            <div className="divide-y divide-white/10 border-t border-white/10 px-4">
+              <Row
+                label={isCoach ? "Session" : "Court"}
+                value={booking.court}
+              />
+              <Row label="Date" value={dateLabel} />
+              <Row label="Time" value={booking.time} />
+              <Row label="Player" value={booking.name} />
+              <Row label="Phone" value={booking.phone} />
+              <Row label="Booking ID" value={booking.id} />
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="mt-6 space-y-3">
-        <button
-          type="button"
-          className="w-full rounded-2xl bg-lime py-4 text-base font-bold text-ink transition hover:scale-[1.01] active:scale-95"
+      <div className="shrink-0 border-t border-white/10 px-5 pt-4 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+        <Link
+          href="/account"
+          onClick={onClose}
+          className="block w-full rounded-full bg-lime py-4 text-center text-sm font-semibold text-ink transition hover:brightness-95 active:scale-[0.98]"
         >
-          View Booking
-        </button>
-        <button
-          type="button"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 py-4 text-sm font-semibold transition hover:border-lime hover:text-lime active:scale-95"
-        >
-          <Navigation className="size-4" />
-          Get Directions
-        </button>
+          View booking
+        </Link>
       </div>
     </motion.div>
   );

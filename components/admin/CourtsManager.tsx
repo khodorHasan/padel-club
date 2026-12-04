@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Clock, Wrench, RotateCcw } from "lucide-react";
 import type { Court } from "@/lib/admin-data";
+import { setCourtMaintenance } from "@/app/admin/courts/actions";
 
 const statusStyle: Record<Court["status"], string> = {
   Open: "bg-lime/15 text-lime",
@@ -10,26 +12,37 @@ const statusStyle: Record<Court["status"], string> = {
   Maintenance: "bg-red-500/15 text-red-400",
 };
 
-export default function CourtsManager({ initial }: { initial: Court[] }) {
-  const [courts, setCourts] = useState(initial);
+export default function CourtsManager({ courts }: { courts: Court[] }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [pendingCode, setPendingCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const toggleMaintenance = (code: string) => {
-    setCourts((prev) =>
-      prev.map((c) =>
-        c.code !== code
-          ? c
-          : {
-              ...c,
-              status: c.status === "Maintenance" ? "Open" : "Maintenance",
-            },
-      ),
-    );
+  const toggle = (c: Court) => {
+    const next = c.status !== "Maintenance";
+    setError(null);
+    setPendingCode(c.code);
+
+    startTransition(async () => {
+      try {
+        await setCourtMaintenance(c.code, next);
+        router.refresh();
+      } catch (e) {
+        setError(
+          e instanceof Error ? e.message : "Could not update the court.",
+        );
+      } finally {
+        setPendingCode(null);
+      }
+    });
   };
 
   const active = courts.filter((c) => c.status !== "Maintenance").length;
-  const avgUtilization = Math.round(
-    courts.reduce((sum, c) => sum + c.utilization, 0) / courts.length,
-  );
+  const avgUtilization = courts.length
+    ? Math.round(
+        courts.reduce((sum, c) => sum + c.utilization, 0) / courts.length,
+      )
+    : 0;
 
   return (
     <div className="space-y-6">
@@ -41,14 +54,24 @@ export default function CourtsManager({ initial }: { initial: Court[] }) {
           </p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-surface p-4">
-          <p className="text-xs text-white/55">Avg utilization</p>
+          <p className="text-xs text-white/55">Avg utilization today</p>
           <p className="mt-2 text-xl font-bold">{avgUtilization}%</p>
         </div>
       </div>
 
+      {error && <p className="text-xs text-red-400">{error}</p>}
+
+      {courts.length === 0 && (
+        <p className="rounded-2xl border border-white/10 bg-surface p-8 text-center text-sm text-white/50">
+          No courts yet.
+        </p>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {courts.map((c) => {
           const inMaintenance = c.status === "Maintenance";
+          const busy = isPending && pendingCode === c.code;
+
           return (
             <article
               key={c.code}
@@ -81,13 +104,14 @@ export default function CourtsManager({ initial }: { initial: Court[] }) {
 
               <p className="mt-5 flex items-center gap-2 text-xs text-white/55">
                 <Clock className="size-3.5" />
-                Next slot: {c.nextSlot}
+                Next booking: {c.nextSlot}
               </p>
 
               <button
                 type="button"
-                onClick={() => toggleMaintenance(c.code)}
-                className={`mt-6 inline-flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                disabled={busy}
+                onClick={() => toggle(c)}
+                className={`mt-6 inline-flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
                   inMaintenance
                     ? "border-lime/40 text-lime hover:bg-lime/10"
                     : "border-white/15 text-white/80 hover:border-red-400/60 hover:text-red-400"
@@ -96,12 +120,12 @@ export default function CourtsManager({ initial }: { initial: Court[] }) {
                 {inMaintenance ? (
                   <>
                     <RotateCcw className="size-3.5" />
-                    Reopen court
+                    {busy ? "Reopening…" : "Reopen court"}
                   </>
                 ) : (
                   <>
                     <Wrench className="size-3.5" />
-                    Set to maintenance
+                    {busy ? "Saving…" : "Set to maintenance"}
                   </>
                 )}
               </button>

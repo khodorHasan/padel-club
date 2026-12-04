@@ -1,43 +1,18 @@
 import PageHeader from "@/components/admin/PageHeader";
-import CustomersList, {
-  type CustomerRow,
-} from "@/components/admin/CustomersList";
-import { BOOKINGS } from "@/lib/admin-data";
+import CustomersList from "@/components/admin/CustomersList";
+import { getAdminCustomers } from "@/lib/admin-customers";
 
-// Group bookings by phone number to build the customer list.
-function buildCustomers(): CustomerRow[] {
-  const map = new Map<string, CustomerRow>();
+export const dynamic = "force-dynamic";
 
-  for (const b of BOOKINGS) {
-    const row = map.get(b.phone) ?? {
-      name: b.player,
-      phone: b.phone,
-      bookings: 0,
-      privateSessions: 0,
-      spent: 0,
-      lastBooking: b.date,
-    };
-
-    row.bookings += 1;
-    row.lastBooking = b.date;
-    if (b.type === "Private") row.privateSessions += 1;
-    if (b.status !== "cancelled") row.spent += b.amount;
-
-    map.set(b.phone, row);
-  }
-
-  return [...map.values()].sort((a, b) => b.spent - a.spent);
-}
-
-export default function AdminCustomersPage() {
-  const customers = buildCustomers();
+export default async function AdminCustomersPage() {
+  const customers = await getAdminCustomers();
 
   return (
     <main className="flex-1 space-y-6 px-5 py-6 md:px-8 lg:px-10">
       <PageHeader
         eyebrow="Customers"
         title="Players"
-        description="Everyone who has booked a court, sorted by total spend."
+        description="Everyone who has booked, built from bookings by phone number."
       />
       <CustomersList customers={customers} />
     </main>
