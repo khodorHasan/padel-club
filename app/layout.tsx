@@ -16,17 +16,50 @@ const syncopate = Syncopate({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://padel-club-red.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "B.Padel | Book Your Court",
   description:
     "Book indoor and outdoor padel courts with flexible hours and instant confirmation.",
+  applicationName: "B.Padel",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: "/icon-192.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "B.Padel",
+    statusBarStyle: "black-translucent",
+  },
+  openGraph: {
+    title: "B.Padel | Book Your Court",
+    description: "Book padel courts and private coaching in Batroun.",
+    url: SITE_URL,
+    siteName: "B.Padel",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "B.Padel" }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og.png"],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#07090d",
+  themeColor: "#0b5acb",
 };
 
 export default function RootLayout({
