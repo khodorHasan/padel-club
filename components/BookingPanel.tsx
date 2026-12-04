@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
@@ -8,10 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Timer,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { CLUB, COACHING, COURTS, DURATIONS, type Duration } from "@/lib/club";
+import { supabase } from "@/lib/supabase";
+import type { Catalog } from "@/lib/catalog";
+import { CLUB } from "@/lib/club";
 
 export type BookingDetails = {
   id: string;
@@ -23,10 +26,30 @@ export type BookingDetails = {
 };
 
 export type FlowMode = "court" | "coach";
+type Duration = 60 | 90 | 120;
+type Slot = { starts_at: string; label: string; is_free: boolean };
+
+const COURT_DURATIONS: { minutes: Duration; label: string }[] = [
+  { minutes: 60, label: "1 hour" },
+  { minutes: 90, label: "1h 30m" },
+  { minutes: 120, label: "2 hours" },
+];
 
 const STRIP_DAYS = 14;
-const COACH_SLOT_MIN = 60;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const ERRORS: Record<string, string> = {
+  slot_taken: "That time was just booked. Please choose another slot.",
+  slot_in_past: "That time has already passed.",
+  too_far_ahead: "That date is outside the booking window.",
+  outside_opening_hours: "That time is outside opening hours.",
+  invalid_slot: "Please choose a listed time slot.",
+  invalid_name: "Please enter your full name.",
+  invalid_phone: "Please enter a valid phone number.",
+  court_unavailable: "This court is not available right now.",
+  coach_unavailable: "This coach is not available right now.",
+  invalid_package: "This session is not available right now.",
+};
 
 const GLASS = "border border-white/10 bg-white/5";
 const GLASS_ACTIVE = "border border-white/50 bg-white/15 text-white";
@@ -35,32 +58,24 @@ const PRIMARY_BTN =
 const INPUT = `${GLASS} w-full rounded-xl px-4 py-3 text-base text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none sm:text-sm`;
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const toTime = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const addDays = (d: Date, n: number) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sameDay = (a: Date, b: Date) => a.getTime() === b.getTime();
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-function buildSlots(minutes: number): string[] {
-  const out: string[] = [];
-  for (let m = CLUB.opensHour * 60; m + minutes <= CLUB.closesHour * 60; m += 30) {
-    out.push(toTime(m));
-  }
-  return out;
-}
+const minutesToLabel = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
 function rangeLabel(start: string, minutes: number) {
   const [h, m] = start.split(":").map(Number);
-  return `${start} – ${toTime(h * 60 + m + minutes)}`;
+  return `${start} – ${minutesToLabel(h * 60 + m + minutes)}`;
 }
 
-// Demo availability until Supabase is connected. Deterministic per slot.
-function isBooked(key: string) {
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return Math.abs(h) % 3 === 0;
-}
+const beirutTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Beirut",
+  });
 
 function SlotChip({
   label,
@@ -150,9 +165,7 @@ function Popup({
           <X className="size-4" />
         </button>
       </div>
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-        {children}
-      </div>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
     </motion.div>
   );
 }
@@ -174,10 +187,7 @@ function CalendarPopup({
   const offset = (base.getDay() + 6) % 7;
   const cells: (Date | null)[] = [
     ...Array.from({ length: offset }, () => null),
-    ...Array.from(
-      { length: daysInMonth },
-      (_, i) => new Date(base.getFullYear(), base.getMonth(), i + 1),
-    ),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(base.getFullYear(), base.getMonth(), i + 1)),
   ];
   const monthLabel = base.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
@@ -236,19 +246,17 @@ function CalendarPopup({
 function TimePopup({
   slots,
   minutes,
-  isFree,
-  active,
+  activeLabel,
   onPick,
   onClose,
 }: {
-  slots: string[];
+  slots: Slot[];
   minutes: number;
-  isFree: (s: string) => boolean;
-  active: string | null;
-  onPick: (s: string) => void;
+  activeLabel: string | null;
+  onPick: (s: Slot) => void;
   onClose: () => void;
 }) {
-  const available = slots.filter(isFree).length;
+  const available = slots.filter((s) => s.is_free).length;
 
   return (
     <Popup title="Select a time slot" onClose={onClose}>
@@ -256,10 +264,10 @@ function TimePopup({
       <div className="grid grid-cols-2 gap-2">
         {slots.map((s) => (
           <SlotChip
-            key={s}
-            label={rangeLabel(s, minutes)}
-            active={active === s}
-            disabled={!isFree(s)}
+            key={s.starts_at}
+            label={rangeLabel(s.label, minutes)}
+            active={activeLabel === s.label}
+            disabled={!s.is_free}
             onClick={() => onPick(s)}
             className="w-full text-center"
           />
@@ -271,47 +279,139 @@ function TimePopup({
 
 export default function BookingPanel({
   mode,
-  courtIdx = 0,
-  coachIdx = 0,
+  catalog,
+  courtId,
+  packageCode,
   onConfirm,
 }: {
   mode: FlowMode;
-  courtIdx?: number;
-  coachIdx?: number;
+  catalog: Catalog;
+  courtId: string;
+  packageCode: string;
   onConfirm: (booking: BookingDetails) => void;
 }) {
   const [today] = useState(() => startOfDay(new Date()));
   const [step, setStep] = useState<1 | 2>(1);
   const [duration, setDuration] = useState<Duration>(60);
   const [selected, setSelected] = useState(today);
-  const [slot, setSlot] = useState<string | null>(null);
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [reload, setReload] = useState(0);
   const [popup, setPopup] = useState<null | "date" | "time">(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const isCourt = mode === "court";
-  const court = COURTS[courtIdx];
-  const coach = COACHING[coachIdx];
-  const minutes = isCourt ? duration : COACH_SLOT_MIN;
-  const resource = isCourt ? court.code : `COACH-${coachIdx}`;
-  const price = isCourt
-    ? DURATIONS.find((d) => d.minutes === duration)!.price
-    : coach.price;
-  const title = isCourt ? `${court.name} · ${court.code}` : coach.label;
+  const court = catalog.courts.find((c) => c.id === courtId) ?? catalog.courts[0];
+  const pkg = catalog.packages.find((p) => p.code === packageCode) ?? catalog.packages[0];
+  const coach = catalog.coaches[0];
 
-  const slots = buildSlots(minutes);
-  const isFree = (s: string) => !isBooked(`${resource}|${dayKey(selected)}|${s}`);
-  // Derived, so a slot that no longer fits or is taken is never selected.
-  const activeSlot = slot && slots.includes(slot) && isFree(slot) ? slot : null;
+  const resourceId = isCourt ? court?.id : coach?.id;
+  const minutes = isCourt ? duration : (pkg?.duration_min ?? 60);
+  const price = isCourt
+    ? (court?.prices.find((p) => p.booking_type === "court" && p.duration_min === duration)?.price ?? 0)
+    : (pkg?.price ?? 0);
+  const title = isCourt ? (court ? `${court.name} · ${court.code}` : "") : (pkg?.label ?? "");
+  const dayKey = isoDay(selected);
+
+  // Availability: one database call per court or coach, day, and duration
+  useEffect(() => {
+    if (!resourceId) return;
+    let alive = true;
+    setSlot(null);
+    setSlots(null);
+
+    supabase
+      .rpc("get_free_slots", {
+        p_court_id: isCourt ? resourceId : null,
+        p_coach_id: isCourt ? null : resourceId,
+        p_day: dayKey,
+        p_duration_min: minutes,
+      })
+      .then(({ data, error: err }) => {
+        if (!alive) return;
+        if (err) {
+          setError("Could not load times. Please try again.");
+          setSlots([]);
+          return;
+        }
+        setSlots((data ?? []) as Slot[]);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [resourceId, isCourt, dayKey, minutes, reload]);
+
+  if (!resourceId) {
+    return (
+      <p className="px-5 py-10 text-center text-sm text-white/50">
+        Booking is not available right now.
+      </p>
+    );
+  }
+
   const strip = Array.from({ length: STRIP_DAYS }, (_, i) => addDays(today, i));
+  const freeCount = slots?.filter((s) => s.is_free).length ?? 0;
+  const timeLabel = slot ? rangeLabel(slot.label, minutes) : "";
   const dateLabel = selected.toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
   });
-  const timeLabel = activeSlot ? rangeLabel(activeSlot, minutes) : "";
   const canBook =
-    activeSlot !== null && name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7;
+    !!slot && name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7;
+
+  const submit = async () => {
+    if (!slot || submitting) return;
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courtId: isCourt ? resourceId : null,
+          coachId: isCourt ? null : resourceId,
+          packageCode: isCourt ? null : (pkg?.code ?? null),
+          bookingType: isCourt ? "court" : "coach",
+          startsAt: slot.starts_at,
+          durationMin: minutes,
+          fullName: name.trim(),
+          phone: phone.trim(),
+        }),
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        const code: string = json.error ?? "";
+        setError(ERRORS[code] ?? "Something went wrong. Please try again.");
+        if (code === "slot_taken") {
+          // Someone else took it. Go back and reload the times.
+          setStep(1);
+          setReload((r) => r + 1);
+        }
+        return;
+      }
+
+      const b = json.booking;
+      onConfirm({
+        id: b.reference,
+        court: title,
+        date: new Date(slot.starts_at),
+        time: `${slot.label} – ${beirutTime(b.ends_at)}`,
+        name: name.trim(),
+        phone: phone.trim(),
+      });
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const footer = (
     <div className="flex shrink-0 items-center justify-between gap-4 border-t border-white/10 px-5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
@@ -324,31 +424,12 @@ export default function BookingPanel({
       </div>
 
       {step === 1 ? (
-        <button
-          type="button"
-          disabled={!activeSlot}
-          onClick={() => setStep(2)}
-          className={PRIMARY_BTN}
-        >
+        <button type="button" disabled={!slot} onClick={() => setStep(2)} className={PRIMARY_BTN}>
           Continue
         </button>
       ) : (
-        <button
-          type="button"
-          disabled={!canBook}
-          onClick={() =>
-            onConfirm({
-              id: `TCB-${Math.floor(10000 + Math.random() * 90000)}`,
-              court: title,
-              date: selected,
-              time: timeLabel,
-              name: name.trim(),
-              phone: phone.trim(),
-            })
-          }
-          className={PRIMARY_BTN}
-        >
-          Book Now
+        <button type="button" disabled={!canBook || submitting} onClick={submit} className={PRIMARY_BTN}>
+          {submitting ? "Booking…" : "Book Now"}
         </button>
       )}
     </div>
@@ -361,22 +442,27 @@ export default function BookingPanel({
           <>
             {isCourt && (
               <div className="grid grid-cols-3 gap-2">
-                {DURATIONS.map((d) => (
-                  <button
-                    key={d.minutes}
-                    type="button"
-                    onClick={() => setDuration(d.minutes)}
-                    className={`rounded-xl py-2 text-center transition ${
-                      duration === d.minutes ? GLASS_ACTIVE : `${GLASS} text-white/60`
-                    }`}
-                  >
-                    <span className="block text-[11px] font-medium">{d.label}</span>
-                    <span className="block text-[10px] text-white/55">
-                      {CLUB.currency}
-                      {d.price}
-                    </span>
-                  </button>
-                ))}
+                {COURT_DURATIONS.map((d) => {
+                  const p = court?.prices.find(
+                    (x) => x.booking_type === "court" && x.duration_min === d.minutes,
+                  )?.price;
+                  return (
+                    <button
+                      key={d.minutes}
+                      type="button"
+                      onClick={() => setDuration(d.minutes)}
+                      className={`rounded-xl py-2 text-center transition ${
+                        duration === d.minutes ? GLASS_ACTIVE : `${GLASS} text-white/60`
+                      }`}
+                    >
+                      <span className="block text-[11px] font-medium">{d.label}</span>
+                      <span className="block text-[10px] text-white/55">
+                        {CLUB.currency}
+                        {p ?? "–"}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -399,7 +485,7 @@ export default function BookingPanel({
                         active ? GLASS_ACTIVE : `${GLASS} text-white/50`
                       }`}
                     >
-                      <span className="text-lg font-semibold leading-none">{d.getDate()}</span>
+                      <span className="text-lg leading-none font-semibold">{d.getDate()}</span>
                       <span className="mt-1 text-[11px]">
                         {d.toLocaleDateString("en-US", { weekday: "short" })}
                       </span>
@@ -417,12 +503,22 @@ export default function BookingPanel({
                 onOpen={() => setPopup("time")}
               />
               <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-0.5">
-                {slots.map((s) => (
+                {slots === null &&
+                  [0, 1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      className={`h-9 w-28 shrink-0 animate-pulse rounded-xl ${GLASS}`}
+                    />
+                  ))}
+                {slots !== null && slots.length === 0 && (
+                  <p className="px-1 text-xs text-white/50">No times available on this day.</p>
+                )}
+                {slots?.map((s) => (
                   <SlotChip
-                    key={s}
-                    label={rangeLabel(s, minutes)}
-                    active={activeSlot === s}
-                    disabled={!isFree(s)}
+                    key={s.starts_at}
+                    label={rangeLabel(s.label, minutes)}
+                    active={slot?.starts_at === s.starts_at}
+                    disabled={!s.is_free}
                     onClick={() => setSlot(s)}
                     className="shrink-0"
                   />
@@ -472,6 +568,8 @@ export default function BookingPanel({
             </div>
           </>
         )}
+
+        {error && <p className="text-xs text-red-300">{error}</p>}
       </div>
 
       {footer}
@@ -489,13 +587,12 @@ export default function BookingPanel({
             onClose={() => setPopup(null)}
           />
         )}
-        {popup === "time" && (
+        {popup === "time" && slots && (
           <TimePopup
             key="time-popup"
             slots={slots}
             minutes={minutes}
-            isFree={isFree}
-            active={activeSlot}
+            activeLabel={slot?.label ?? null}
             onPick={(s) => {
               setSlot(s);
               setPopup(null);
@@ -504,6 +601,9 @@ export default function BookingPanel({
           />
         )}
       </AnimatePresence>
+
+      {/* freeCount is shown in the time popup; kept here so the count stays in sync */}
+      <span className="hidden">{freeCount}</span>
     </div>
   );
 }

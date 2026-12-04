@@ -5,24 +5,29 @@ import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { X } from "lucide-react";
 import BookingPanel, { type BookingDetails } from "@/components/BookingPanel";
 import ConfirmationModal from "@/components/ConfirmationModal";
-import { CLUB, COACHING, COURTS, SHOP } from "@/lib/club";
+import type { Catalog } from "@/lib/catalog";
+import { CLUB, SHOP } from "@/lib/club";
 
 export type HubTab = "court" | "coach" | "shop";
 
 const GLASS = "border border-white/15 bg-black/35 backdrop-blur-md";
-const GLASS_ACTIVE = "border border-white/60 bg-white/25 backdrop-blur-md text-white";
+const GLASS_ACTIVE =
+  "border border-white/60 bg-white/25 backdrop-blur-md text-white";
 
 export default function BookingModal({
+  catalog,
   onClose,
   initialTab = "court",
 }: {
+  catalog: Catalog;
   onClose: () => void;
   initialTab?: HubTab;
 }) {
-  // The tab is set by the button that opened the modal. No tab bar inside.
   const tab = initialTab;
-  const [courtIdx, setCourtIdx] = useState(0);
-  const [coachIdx, setCoachIdx] = useState(0);
+  const [courtId, setCourtId] = useState(catalog.courts[0]?.id ?? "");
+  const [packageCode, setPackageCode] = useState(
+    catalog.packages[0]?.code ?? "",
+  );
   const [booking, setBooking] = useState<BookingDetails | null>(null);
   const dragControls = useDragControls();
 
@@ -40,17 +45,17 @@ export default function BookingModal({
 
   const options =
     tab === "court"
-      ? COURTS.map((c, i) => ({
-          key: c.code,
+      ? catalog.courts.map((c) => ({
+          key: c.id,
           label: `${c.name} · ${c.code}`,
-          active: courtIdx === i,
-          pick: () => setCourtIdx(i),
+          active: courtId === c.id,
+          pick: () => setCourtId(c.id),
         }))
-      : COACHING.map((c, i) => ({
-          key: c.label,
-          label: c.label,
-          active: coachIdx === i,
-          pick: () => setCoachIdx(i),
+      : catalog.packages.map((p) => ({
+          key: p.code,
+          label: p.label,
+          active: packageCode === p.code,
+          pick: () => setPackageCode(p.code),
         }));
 
   return (
@@ -68,7 +73,6 @@ export default function BookingModal({
         <ConfirmationModal key="confirm" booking={booking} onClose={onClose} />
       ) : (
         <>
-          {/* Options over the photo */}
           {tab !== "shop" && (
             <div className="relative z-10 shrink-0 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-3">
               <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-0.5">
@@ -78,7 +82,9 @@ export default function BookingModal({
                     type="button"
                     onClick={o.pick}
                     className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition ${
-                      o.active ? "bg-brand-blue text-white" : `${GLASS} text-white/80`
+                      o.active
+                        ? "bg-brand-blue text-white"
+                        : `${GLASS} text-white/80`
                     }`}
                   >
                     {o.label}
@@ -88,7 +94,6 @@ export default function BookingModal({
             </div>
           )}
 
-          {/* Bottom sheet */}
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -107,7 +112,6 @@ export default function BookingModal({
             }}
             className="relative z-10 flex h-[52dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-white/10 bg-[#0c0e12]/90 shadow-2xl backdrop-blur-xl"
           >
-            {/* Header row: drag handle in the centre, close button on the right */}
             <div className="flex shrink-0 items-center px-3 pt-2 pb-1">
               <div className="size-9 shrink-0" />
               <div
@@ -126,7 +130,7 @@ export default function BookingModal({
               </button>
             </div>
 
-            {tab === "shop" ? (
+            {tab === "shop" && (
               <div className="no-scrollbar flex-1 space-y-3 overflow-y-auto px-5 py-4">
                 {SHOP.map((s) => (
                   <div
@@ -135,21 +139,33 @@ export default function BookingModal({
                   >
                     <p className="text-sm font-medium">{s.label}</p>
                     <p className="text-lg font-semibold">
-                      {"free" in s && s.free ? "Free" : `${CLUB.currency}${s.price}`}
+                      {"free" in s && s.free
+                        ? "Free"
+                        : `${CLUB.currency}${s.price}`}
                     </p>
                   </div>
                 ))}
               </div>
-            ) : (
-              <>
-                {/* Both panels stay mounted so selections survive a switch */}
-                <div className={tab === "court" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-                  <BookingPanel mode="court" courtIdx={courtIdx} onConfirm={setBooking} />
-                </div>
-                <div className={tab === "coach" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-                  <BookingPanel mode="coach" coachIdx={coachIdx} onConfirm={setBooking} />
-                </div>
-              </>
+            )}
+
+            {tab === "court" && (
+              <BookingPanel
+                mode="court"
+                catalog={catalog}
+                courtId={courtId}
+                packageCode={packageCode}
+                onConfirm={setBooking}
+              />
+            )}
+
+            {tab === "coach" && (
+              <BookingPanel
+                mode="coach"
+                catalog={catalog}
+                courtId={courtId}
+                packageCode={packageCode}
+                onConfirm={setBooking}
+              />
             )}
           </motion.div>
         </>
