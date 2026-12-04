@@ -8,14 +8,18 @@ export type NavKey = "home" | "private" | "shop";
 const ITEM_BASE =
   "flex flex-col items-center gap-1 rounded-full py-2 text-[10px] font-medium transition";
 
-// Renders an SVG file as a single-colour icon that follows the text colour
+// Custom SVG icons are 2px larger than the Lucide icons (16px), so they look balanced.
+const SVG_SIZE = 18;
+
 function SvgIcon({ src }: { src: string }) {
   const mask = `url(${src})`;
   return (
     <span
       aria-hidden
-      className="inline-block size-4 bg-current"
+      className="inline-block bg-current"
       style={{
+        width: SVG_SIZE,
+        height: SVG_SIZE,
         WebkitMaskImage: mask,
         maskImage: mask,
         WebkitMaskRepeat: "no-repeat",
@@ -35,7 +39,7 @@ export default function BottomNav({
   onPrivate,
   onShop,
 }: {
-  active: NavKey;
+  active: NavKey | null;
   onHome: () => void;
   onPrivate: () => void;
   onShop: () => void;

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { SESSION_COOKIE, isSessionToken } from "@/lib/session";
-
+import AccountNav from "@/components/AccountNav";
 export const dynamic = "force-dynamic";
 
 const GLASS = "border border-white/15 bg-black/40 backdrop-blur-md";
@@ -63,7 +63,7 @@ export default async function AccountPage() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/60 to-black/85" />
 
-      <div className="relative z-10 flex min-h-dvh flex-col px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-10">
+      <div className="relative z-10 flex min-h-dvh flex-col px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-28">
         <header className="flex items-center justify-between">
           <Link
             href="/"
@@ -126,6 +126,7 @@ export default async function AccountPage() {
           </p>
         )}
       </div>
+      <AccountNav />
     </main>
   );
 }
