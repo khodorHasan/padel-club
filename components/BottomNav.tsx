@@ -1,18 +1,33 @@
 "use client";
 
-import {
-  House,
-  Dumbbell,
-  MapPin,
-  ShoppingBag,
-  type LucideIcon,
-} from "lucide-react";
+import { House, MapPin, type LucideIcon } from "lucide-react";
 import { MAPS_URL } from "@/lib/club";
 
 export type NavKey = "home" | "private" | "shop";
 
 const ITEM_BASE =
   "flex flex-col items-center gap-1 rounded-full py-2 text-[10px] font-medium transition";
+
+// Renders an SVG file as a single-colour icon that follows the text colour
+function SvgIcon({ src }: { src: string }) {
+  const mask = `url(${src})`;
+  return (
+    <span
+      aria-hidden
+      className="inline-block size-4 bg-current"
+      style={{
+        WebkitMaskImage: mask,
+        maskImage: mask,
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+      }}
+    />
+  );
+}
 
 export default function BottomNav({
   active,
@@ -27,15 +42,29 @@ export default function BottomNav({
 }) {
   const itemClass = (isActive: boolean) =>
     `${ITEM_BASE} ${isActive ? "bg-lime text-ink" : "text-white/70 hover:text-white"}`;
+
   const items: {
     key: NavKey;
     label: string;
-    icon: LucideIcon;
     onClick: () => void;
+    icon: LucideIcon | null;
+    svg?: string;
   }[] = [
-    { key: "home", label: "Home", icon: House, onClick: onHome },
-    { key: "private", label: "Private", icon: Dumbbell, onClick: onPrivate },
-    { key: "shop", label: "Shop", icon: ShoppingBag, onClick: onShop },
+    { key: "home", label: "Home", onClick: onHome, icon: House },
+    {
+      key: "private",
+      label: "Private",
+      onClick: onPrivate,
+      icon: null,
+      svg: "/icons/coach.svg",
+    },
+    {
+      key: "shop",
+      label: "Shop",
+      onClick: onShop,
+      icon: null,
+      svg: "/icons/racket.svg",
+    },
   ];
 
   return (
@@ -44,7 +73,7 @@ export default function BottomNav({
       className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
     >
       <div className="grid grid-cols-4 rounded-full border border-white/15 bg-black/45 p-1.5 backdrop-blur-xl">
-        {items.map(({ key, label, icon: Icon, onClick }) => (
+        {items.map(({ key, label, onClick, icon: Icon, svg }) => (
           <button
             key={key}
             type="button"
@@ -52,7 +81,7 @@ export default function BottomNav({
             aria-current={active === key ? "page" : undefined}
             className={itemClass(active === key)}
           >
-            <Icon className="size-4" />
+            {Icon ? <Icon className="size-4" /> : <SvgIcon src={svg!} />}
             {label}
           </button>
         ))}

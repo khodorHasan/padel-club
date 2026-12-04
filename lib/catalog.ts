@@ -27,8 +27,10 @@ export type CatalogPackage = {
 export type CatalogProduct = {
   id: string;
   name: string;
+  brand: string | null;
   description: string | null;
   price: number;
+  compare_at_price: number | null;
   is_free: boolean;
   image_url: string | null;
   category: string;
@@ -68,7 +70,9 @@ export async function getCatalog(): Promise<Catalog> {
       .order("sort_order"),
     supabase
       .from("products")
-      .select("id, name, description, price, is_free, image_url, category")
+      .select(
+        "id, name, brand, description, price, compare_at_price, is_free, image_url, category",
+      )
       .eq("active", true)
       .order("sort_order"),
   ]);
